@@ -2,7 +2,6 @@ name: SR-B1-P02 angular response regression
 on:
   push:
     branches: [polish/sr-b1-p02-turn-response-2026-11-30]
-    paths: ['.github/workflows/sr-b1-p02-turn.yml']
 permissions:
   contents: read
 jobs:
