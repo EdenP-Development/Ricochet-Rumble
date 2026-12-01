@@ -790,7 +790,7 @@ function deployVehicle(forceType=null){if(!isPilotMatch()||isCqcMatch()||state.w
  const cells=Array.from({length:mazeGrid.cols*mazeGrid.rows},(_,i)=>i);
  for(let i=cells.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]];}
  for(const i of cells){const x=((i%mazeGrid.cols)+.5)*mazeGrid.cell,y=(Math.floor(i/mazeGrid.cols)+.5)*mazeGrid.cell;
-   if(blocked(x,y,28)||state.vehicles.some(v=>v.armor>0&&Math.hypot(x-v.x,y-v.y)<90)||state.tanks.some((t,j)=>state.lives[j]>0&&Math.hypot(t.x-x,t.y-y)<180))continue;
+   if(blocked(x,y,28)||state.vehicles.some(v=>v.armor>0&&Math.hypot(x-v.x,y-v.y)<150)||state.tanks.some((t,j)=>state.lives[j]>0&&Math.hypot(t.x-x,t.y-y)<180))continue;
    const v={id:state.vehicles.length,x,y,a:Math.floor(rng()*4)*Math.PI/2,type,armor:VEHICLE_TYPES[type].armor,occupant:-1,respawn:0};
    state.vehicles.push(v);state.vehicleBeacon={x,y,type,ttl:7};state.event=type==='mech'?'MECH DEPLOYED':'TANK DEPLOYED';state.eventTimer=2.25;
    emitFx('pickup',x,y,type==='mech'?'#e5a8ff':'#7df1c8');return true;}
@@ -800,6 +800,32 @@ function deployVehicle(forceType=null){if(!isPilotMatch()||isCqcMatch()||state.w
 // Keep this helper for compatibility with older test hooks. Occupied actors and
 // maze walls still collide through tankMove(). All players/bots share this rule.
 function parkedVehicleAt(x,y,r=12,exceptId=null){return false;}
+// Destroyed slots retain their ID/type; replacement is a new safe deployment.
+function replacementVehicleSite(vehicle,others,actors){
+ const bays=state.forwardBays?.bays;
+ if(bays){
+  const garage=bays.find(b=>b.vehicleId===vehicle.id);
+  if(garage){
+   const p=vehicleSite(garage.parking.x,garage.parking.y,others,actors);
+   if(p&&Math.hypot(p[0]-garage.x,p[1]-garage.y)<=220&&
+     actors.every(t=>Math.hypot(t.x-p[0],t.y-p[1])>=180))return p;
+   // Garage slots may wait but must not permanently migrate to neutral territory.
+   return null;
+  }
+  const site=teamNeutralVehicleSite(others,actors,bays,state.mazeSeed,vehicle.id+state.dropIndex,180,150);
+  return site&&site.gap<=2?[site.x,site.y]:null;
+ }
+ if(!mazeGrid)return null;
+ const {cols,rows,cell}=mazeGrid,candidates=[];
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  const x=(col+.5)*cell,y=(row+.5)*cell;
+  if(blocked(x,y,28)||others.some(v=>v.armor>0&&Math.hypot(v.x-x,v.y-y)<150)||
+    actors.some(t=>Math.hypot(t.x-x,t.y-y)<180))continue;
+  candidates.push([x,y]);
+ }
+ candidates.sort((a,b)=>Math.hypot(a[0]-vehicle.x,a[1]-vehicle.y)-Math.hypot(b[0]-vehicle.x,b[1]-vehicle.y));
+ return candidates[0]||null;
+}
 function vehicleSite(x,y,vehicles=[],pilots=[]){
  // Try positions close to the requested garage first, then search safe cell centers.
  const offsets=[[0,0],[-44,0],[0,-44],[0,44],[44,0],[-44,-44],[-44,44],[44,-44],[44,44],[-88,0],[0,88],[0,-88],[88,0]];
@@ -2248,7 +2274,7 @@ function step(dt){if(paused||state.winner>=0)return;
    if(vehicle.occupant>=0){const t=state.tanks[vehicle.occupant];vehicle.x=t.x;vehicle.y=t.y;vehicle.a=t.a;}
    else if(vehicle.armor<=0){vehicle.respawn-=dt;if(vehicle.respawn<=0){const others=state.vehicles.filter(v=>v.id!==vehicle.id&&v.armor>0);
      const actors=state.tanks.filter((t,i)=>state.lives[i]>0);
-     const spot=vehicleSite(vehicle.x,vehicle.y,others,actors);
+     const spot=replacementVehicleSite(vehicle,others,actors);
      if(spot){vehicle.x=spot[0];vehicle.y=spot[1];vehicle.armor=vehicleDef(vehicle).armor;vehicle.respawn=0;}
      else vehicle.respawn=2;}}
  }

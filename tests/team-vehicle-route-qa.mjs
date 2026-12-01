@@ -49,7 +49,19 @@ function install(){
      // still need physical separation even when non-solid at rest.
      if(d<50&&(!closePair||d<closePair.d))closePair={a:a.id,b:b.id,d};
     }
-    result={seed,mapSize,kind,hasBays:!!state.forwardBays,
+    // Probe a destroyed neutral slot against live actors and all other vehicles.
+    const victim=starting.find(v=>!bays.some(b=>b.vehicleId===v.id));
+    let replacement=null;
+    if(victim){
+     victim.armor=0;
+     const others=state.vehicles.filter(v=>v.id!==victim.id&&v.armor>0);
+     const site=replacementVehicleSite(victim,others,state.tanks);
+     if(site){
+      const probe={...victim,x:site[0],y:site[1]};
+      replacement={...measure(probe),nearestVehicle:Math.min(...others.map(v=>Math.hypot(v.x-probe.x,v.y-probe.y)))};
+     }
+    }
+    result={seed,mapSize,kind,replacement,hasBays:!!state.forwardBays,
      garages,neutral,drop,secondDrop,deployed,deployedAgain,
      initialVehicleCount:before,finalVehicleCount:state.vehicles.length,closePair};
    }finally{state=original;mode=wasMode;setArena(0,original.mazeSeed,original.config.mapSize);}
@@ -73,7 +85,7 @@ const errors=[],failures=[],cases=[],stats={cases:0,teamCases:0,ffaCases:0,
  neutralGapHistogram:{},dropGapHistogram:{},secondGapHistogram:{},
  worstNeutralGap:0,worstDropGap:0,worstSecondGap:0,
  neutralWithinTwo:0,dropsWithinTwo:0,neutralTooClose:0,dropTooClose:0,
- vehicleOverlapCount:0};
+ vehicleOverlapCount:0,replacementCount:0,replacementDeferred:0};
 const bump=(key,n)=>{const bucket=String(n);stats[key][bucket]=(stats[key][bucket]||0)+1;};
 try{
  const page=await browser.newPage({viewport:{width:740,height:360}});
@@ -89,6 +101,13 @@ try{
   stats.cases++;cases.push(x);
   if(x.closePair){stats.vehicleOverlapCount++;failures.push({seed,mapSize,kind,problem:'overlap',pair:x.closePair});}
   const isTeam=kind!=='ffa';
+  if(x.replacement){
+   stats.replacementCount++;
+   const p=x.replacement;
+   if(p.wall||p.nearestVehicle<150||p.nearestActor<180||
+      (isTeam&&(p.gap>2||p.distances.some(d=>d<3))))
+    failures.push({seed,mapSize,kind,problem:'unsafe destroyed vehicle replacement',p});
+  }else stats.replacementDeferred++;
   if(!isTeam){stats.ffaCases++;
    if(x.hasBays||x.garages.length||x.neutral.length!==3)failures.push({seed,mapSize,kind,problem:'FFA leaked team vehicle rules'});
    if(x.drop)stats.ffaDrops++;
