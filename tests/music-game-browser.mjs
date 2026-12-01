@@ -48,6 +48,7 @@ try{
  await page.locator('#menu .mission-comfort-details summary').click();
  const slider=page.locator('#menu #music-volume');
  assert.equal(await slider.inputValue(),'100');
+ const fx=page.locator('#menu #sfx-volume');assert.equal(await fx.inputValue(),'100');await fx.fill('45');await fx.dispatchEvent('change');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).sfxVolume),45);
  await slider.fill('35');await slider.dispatchEvent('change');
  await playing('prep');await page.waitForFunction(()=>musicMedia.at(-1)?.volume===.35);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).musicVolume),35);
@@ -63,7 +64,7 @@ try{
  await page.waitForFunction(()=>musicMedia.every(a=>a.paused&&!a.hasAttribute('src')));
  await click('resume');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).comfort.music),false);
- await page.reload();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).musicVolume),35);await click('dossier');await page.waitForTimeout(250);
+ await page.reload();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).musicVolume),35);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).sfxVolume),45);await click('dossier');await page.waitForTimeout(250);
  assert.equal(await page.evaluate(()=>musicMedia.length),0);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log('SR-A04 real game navigation, media continuity and persisted mute PASS');

@@ -201,3 +201,10 @@ for(const musicVolume of [0,35,100])for(const music of [false,true]){
  assert.equal(target.getItem('rr-options-v06'),raw,'volume and mute roundtrip without coercion');
 }
 console.log('SR-A05 portable music volume and mute roundtrip PASS');
+
+for(const sfxVolume of [0,45,100])for(const sound of [false,true]){
+ const raw=JSON.stringify({...JSON.parse(prefs),sfxVolume,musicVolume:35,comfort:{sound,music:true}});
+ const exported=B.makeBackup(storage({'rr-options-v06':raw}));assert.equal(exported.ok,true);
+ const target=storage();assert.equal(B.restore(target,exported.text).ok,true);assert.equal(target.getItem('rr-options-v06'),raw);
+}
+console.log('Independent SFX volume backup roundtrip PASS');
