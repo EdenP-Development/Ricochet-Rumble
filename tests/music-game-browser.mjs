@@ -44,7 +44,16 @@ try{
  assert.equal(await page.evaluate(()=>musicMedia.length),1);
  await click('hangar');await playing('prep');
  await click('hangar-back');await playing('menu');
+ await click('settings');
+ await page.locator('#menu .mission-comfort-details summary').click();
+ const slider=page.locator('#menu #music-volume');
+ assert.equal(await slider.inputValue(),'100');
+ await slider.fill('35');await slider.dispatchEvent('change');
+ await playing('prep');await page.waitForFunction(()=>musicMedia.at(-1)?.volume===.35);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).musicVolume),35);
+ await click('settings-back');
  await click('solo');await playing('combat');
+ assert.equal(await page.evaluate(()=>musicMedia.at(-1).volume),.35);
  await page.locator('#menu-button').click();
  await page.waitForFunction(()=>musicMedia.at(-1)?.paused);
  const count=await page.evaluate(()=>musicMedia.length);
@@ -54,7 +63,7 @@ try{
  await page.waitForFunction(()=>musicMedia.every(a=>a.paused&&!a.hasAttribute('src')));
  await click('resume');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).comfort.music),false);
- await page.reload();await click('dossier');await page.waitForTimeout(250);
+ await page.reload();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).musicVolume),35);await click('dossier');await page.waitForTimeout(250);
  assert.equal(await page.evaluate(()=>musicMedia.length),0);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log('SR-A04 real game navigation, media continuity and persisted mute PASS');

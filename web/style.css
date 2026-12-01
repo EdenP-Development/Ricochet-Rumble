@@ -4317,3 +4317,9 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 .combat-event.secondary{border-color:#738d9b;color:#aac5d0}
 .combat-event.hidden{display:none}
 .game-screen:has(#solo-watch-bar:not(.hidden)) .combat-event,.game-screen:has(#spectator-status:not(.hidden)) .combat-event{display:none}
+
+/* SR-A05: compact independent soundtrack volume control. */
+#menu #panel .mission-toggle-group .music-volume-control{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;padding:4px 0}
+#menu #panel .music-volume-control span{display:flex;justify-content:space-between;gap:8px;font-size:10px}
+#menu #panel .music-volume-control input{width:100%;min-height:28px;accent-color:#57d9e5;margin:0}
+#menu #panel .music-volume-control input:disabled{opacity:.45}

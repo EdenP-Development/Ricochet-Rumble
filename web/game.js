@@ -274,6 +274,7 @@ function doBackupAction(action){
 
 
 const CUSTOM_PRESETS_KEY='rr-custom-presets-v1';
+let musicVolume=100;
 let comfort={sound:true,music:true,shake:false,autoFire:false,leftHanded:false,pilotAssist:false,pilotRelease:false,releaseFire:true,alliedTraces:true},fixedAccumulator=0;
 let selectedRules={botCount:2,bulletCap:4,startLives:2,teamMode:'ffa',botSkill:'normal',mapSize:'small'};
 // v0.9.22 / Slice A: stable solo presets backed by CURRENT survival combat, not proposed score modes.
@@ -695,7 +696,7 @@ function readSettings(){const prev=selectedRules;return {mapSize:MAP_SIZES[docum
 function savePrefs(){selectedRules=readSettings();
  const inputs=[...document.querySelectorAll('input[data-playlist-mode]')];
  if(inputs.length)setPlaylistModes(inputs.filter(el=>el.checked).map(el=>el.dataset.playlistMode));
- try{window.localStorage?.setItem(PREF_KEY,JSON.stringify({settings:selectedRules,comfort,playlist:{version:1,enabled:selectedPlaylistIds}}));}catch(_){}
+ try{window.localStorage?.setItem(PREF_KEY,JSON.stringify({settings:selectedRules,comfort,musicVolume,playlist:{version:1,enabled:selectedPlaylistIds}}));}catch(_){}
  applyPlaylistUI();
 }
 function applyPlaylistUI(){
@@ -706,8 +707,8 @@ function applyPlaylistUI(){
    status.textContent=!count?'SELECT AT LEAST ONE MODE':count+' SELECTED · '+(scored?scored+' SCORING TRIAL'+(scored===1?'':'S')+' ENABLED':'SURVIVAL MODES ONLY');
  }
 }
-function loadPrefs(){try{const p=JSON.parse(window.localStorage?.getItem(PREF_KEY)||'null');if(p){const st=p.settings||{};selectedRules={mapSize:MAP_SIZES[st.mapSize]?st.mapSize:'small',botCount:Number.isInteger(st.botCount)&&st.botCount>=0&&st.botCount<=4?st.botCount:2,bulletCap:[1,2,3,4,5,8].includes(st.bulletCap)?st.bulletCap:4,startLives:[2,3,5].includes(st.startLives)?st.startLives:2,teamMode:['ffa','coop','teams'].includes(st.teamMode)?st.teamMode:'ffa',botSkill:['casual','normal','spicy'].includes(st.botSkill)?st.botSkill:'normal'};for(const key of Object.keys(comfort))if(typeof p.comfort?.[key]==='boolean')comfort[key]=p.comfort[key];if(p.playlist?.version===1&&Array.isArray(p.playlist.enabled))setPlaylistModes(p.playlist.enabled)}}catch(_){}loadCustomDraft();loadCustomPresets();applyPrefsToUI()}
-function applyPrefsToUI(){const picks={mapSize:selectedRules.mapSize,botCount:selectedRules.botCount,bulletCap:selectedRules.bulletCap,startLives:selectedRules.startLives,teamMode:selectedRules.teamMode,botSkill:selectedRules.botSkill};const ids={mapSize:'map-size',botCount:'bot-count',bulletCap:'bullet-cap',startLives:'lives-choice',teamMode:'team-choice',botSkill:'bot-skill'};for(const [key,id] of Object.entries(ids)){const el=document.getElementById(id);if(el&&el.options&&[...el.options].some(o=>o.value===String(picks[key])))el.value=String(picks[key])}for(const key of Object.keys(comfort)){const el=document.getElementById('pref-'+key);if(el)el.checked=comfort[key]}const el=document.getElementById('fire-mode');if(el)el.textContent=comfort.autoFire?'AUTO ON':comfort.releaseFire?'AIM · RELEASE':'HOLD TO FIRE';document.querySelector('.battlefield')?.classList.toggle('swap-controls',comfort.leftHanded);applyPlaylistUI();}
+function loadPrefs(){musicVolume=100;try{const p=JSON.parse(window.localStorage?.getItem(PREF_KEY)||'null');if(p){if(Number.isInteger(p.musicVolume)&&p.musicVolume>=0&&p.musicVolume<=100)musicVolume=p.musicVolume;const st=p.settings||{};selectedRules={mapSize:MAP_SIZES[st.mapSize]?st.mapSize:'small',botCount:Number.isInteger(st.botCount)&&st.botCount>=0&&st.botCount<=4?st.botCount:2,bulletCap:[1,2,3,4,5,8].includes(st.bulletCap)?st.bulletCap:4,startLives:[2,3,5].includes(st.startLives)?st.startLives:2,teamMode:['ffa','coop','teams'].includes(st.teamMode)?st.teamMode:'ffa',botSkill:['casual','normal','spicy'].includes(st.botSkill)?st.botSkill:'normal'};for(const key of Object.keys(comfort))if(typeof p.comfort?.[key]==='boolean')comfort[key]=p.comfort[key];if(p.playlist?.version===1&&Array.isArray(p.playlist.enabled))setPlaylistModes(p.playlist.enabled)}}catch(_){}loadCustomDraft();loadCustomPresets();applyPrefsToUI()}
+function applyPrefsToUI(){const picks={mapSize:selectedRules.mapSize,botCount:selectedRules.botCount,bulletCap:selectedRules.bulletCap,startLives:selectedRules.startLives,teamMode:selectedRules.teamMode,botSkill:selectedRules.botSkill};const ids={mapSize:'map-size',botCount:'bot-count',bulletCap:'bullet-cap',startLives:'lives-choice',teamMode:'team-choice',botSkill:'bot-skill'};for(const [key,id] of Object.entries(ids)){const el=document.getElementById(id);if(el&&el.options&&[...el.options].some(o=>o.value===String(picks[key])))el.value=String(picks[key])}for(const key of Object.keys(comfort)){const el=document.getElementById('pref-'+key);if(el)el.checked=comfort[key]}const musicSlider=document.getElementById('music-volume');if(musicSlider){musicSlider.value=String(musicVolume);musicSlider.disabled=!comfort.music;}const musicLabel=document.getElementById('music-volume-value');if(musicLabel)musicLabel.textContent=musicVolume+'%';const el=document.getElementById('fire-mode');if(el)el.textContent=comfort.autoFire?'AUTO ON':comfort.releaseFire?'AIM · RELEASE':'HOLD TO FIRE';document.querySelector('.battlefield')?.classList.toggle('swap-controls',comfort.leftHanded);applyPlaylistUI();}
 function releaseControls(){touch.clear();pressed.clear();releaseShot=null;remoteReleaseShot=null;clearStick();clearFireAim();for(const el of document.querySelectorAll('[data-key]'))el.classList.remove('active')}
 
 function mazeRandom(seed){let x=(seed>>>0)||1;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296};}
@@ -2370,7 +2371,7 @@ function syncRecordedMusic(){
   recovery:showing&&!!panel.querySelector('.lan-recovery'),connected,
   spectating:lanSpectating,finished:mode!=='idle'&&state?.winner>=0,
   paused:mode!=='idle'&&!lanLobby?.active&&(paused||showing),
-  enabled:comfort.music,foreground:recordedMusicReady()});
+  enabled:comfort.music,volume:musicVolume/100,foreground:recordedMusicReady()});
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)window.SRMusic?.suspend();});
 window.addEventListener?.('pagehide',()=>window.SRMusic?.suspend());
@@ -2380,7 +2381,7 @@ function updateMusic(){
   if(now>=recordedMusicNext){recordedMusicNext=now+100;syncRecordedMusic();}
   return;
  }
- if(!musicGesture||!comfort.music||document.hidden)return;
+ if(!musicGesture||!comfort.music||musicVolume===0||document.hidden)return;
  const scene=(mode==='idle' || !menu.classList.contains('hidden'))?'menu':(!paused&&state?.winner<0?'combat':null);
  if(!scene)return;
  const ac=window.rrAudio;
@@ -2398,7 +2399,7 @@ function updateMusic(){
    const o=ac.createOscillator(),g=ac.createGain();
    o.type='triangle';o.frequency.setValueAtTime(pitch/2,at);
    g.gain.setValueAtTime(.0001,at);
-   g.gain.linearRampToValueAtTime(scene==='menu'?.005:.004,at+.025);
+   g.gain.linearRampToValueAtTime(Math.max(.0001,(scene==='menu'?.005:.004)*musicVolume/100),at+.025);
    g.gain.exponentialRampToValueAtTime(.0001,at+beat*.88);
    o.connect(g).connect(ac.destination);o.start(at);o.stop(at+beat*.90);
   }
@@ -2406,7 +2407,7 @@ function updateMusic(){
    const o=ac.createOscillator(),g=ac.createGain();
    o.type='sine';o.frequency.setValueAtTime(pitch*2,at);
    g.gain.setValueAtTime(.0001,at);
-   g.gain.linearRampToValueAtTime(.0025,at+.012);
+   g.gain.linearRampToValueAtTime(Math.max(.0001,.0025*musicVolume/100),at+.012);
    g.gain.exponentialRampToValueAtTime(.0001,at+beat*.3);
    o.connect(g).connect(ac.destination);o.start(at);o.stop(at+beat*.32);
   }
@@ -3573,7 +3574,8 @@ function stop(){if(bridgeReady())window.AndroidBridge.stopNetwork();connected=fa
  lanGuestJoinNext='none';lanGuestQueueBoundary='match';lanGuestJoinSeq=0;lanGuestJoinPending=false;lanGuestPromotePending=null;
  document.getElementById('game-screen')?.classList.remove('spectating');neutralizeGuestInput();mode='idle';playlistBag=[];lastSoloModeId=null;releaseControls();document.getElementById('mode-label').textContent='NO GAME ACTIVE';panel.innerHTML=originalPanel;applyPrefsToUI();menu.classList.remove('hidden')}
 const originalPanel=panel.innerHTML;
-panel.addEventListener('change',e=>{const el=e.target;if(el?.dataset?.lanSetting){changeLanRule(el);return;}if(el.id==='custom-preset-select'){pendingPresetDelete='';refreshCustomPresetUI();customPresetStatus('SELECT LOAD TO APPLY SAVED RULES');return;}if(el.id?.startsWith('custom-')){readCustomScreen();refreshCustomUI();return;}if(el.id?.startsWith('pref-')){const key=el.id.slice(5);if(key in comfort)comfort[key]=el.checked;applyPrefsToUI()}savePrefs()});
+panel.addEventListener('input',e=>{if(e.target?.id==='music-volume'){const v=Number(e.target.value);if(Number.isInteger(v)&&v>=0&&v<=100){musicVolume=v;const label=document.getElementById('music-volume-value');if(label)label.textContent=v+'%';syncRecordedMusic();}}});
+panel.addEventListener('change',e=>{const el=e.target;if(el.id==='music-volume'){const v=Number(el.value);if(Number.isInteger(v)&&v>=0&&v<=100)musicVolume=v;savePrefs();return;}if(el?.dataset?.lanSetting){changeLanRule(el);return;}if(el.id==='custom-preset-select'){pendingPresetDelete='';refreshCustomPresetUI();customPresetStatus('SELECT LOAD TO APPLY SAVED RULES');return;}if(el.id?.startsWith('custom-')){readCustomScreen();refreshCustomUI();return;}if(el.id?.startsWith('pref-')){const key=el.id.slice(5);if(key in comfort)comfort[key]=el.checked;applyPrefsToUI()}savePrefs()});
 loadPrefs();
 dossierStore=window.SectorDossier?.createStore((()=>{try{return window.localStorage}catch(_){return null}})())||null;
 loadPaint(); // Dossier milestones must be available before restoring earned selections.
