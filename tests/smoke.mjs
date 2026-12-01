@@ -856,7 +856,7 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
  assert.ok(markup.includes('id="aa-kos"')&&markup.includes('id="aa-lives"'));
  assert.ok(css.includes('v0.9.15 AFTER ACTION')&&css.includes('.after-action.hidden'));
  assert.ok(!script.includes("fillText('FIELDGRID  /  AFTER ACTION'"),'old canvas-only result was removed');
- const tones=[];
+ const tones=[],peaks=[];
  class MockAudioContext{
   state='running';currentTime=4;
   resume(){}
@@ -864,7 +864,7 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
    tones.push('voice');
    return {type:'sine',frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){return this},start(){},stop(){}};
   }
-  createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){return this}}}
+  createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(v){peaks.push(v)},exponentialRampToValueAtTime(){}},connect(){return this}}}
   destination={}
  }
  win.AudioContext=MockAudioContext;
@@ -880,6 +880,13 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
  assert.equal(win.__test.audioCue('victory'),true,'win receives a short synth motif');
  assert.ok(tones.length>=7,'victory cue adds two extra voices to the short stinger');
  assert.equal(win.__test.audioCue('does-not-exist'),false);
+ const api=win.__test,oldPrefs=savedStorage.get('rr-options-v06');
+ const setVolume=(v)=>{const p=JSON.parse(oldPrefs||'{"settings":{},"comfort":{}}');p.comfort.sound=true;p.sfxVolume=v;savedStorage.set('rr-options-v06',JSON.stringify(p));api.loadPrefs();};
+ setVolume(100);assert.equal(api.audioCue('tank-shot'),true);const full=peaks.at(-1);assert.equal(full,.035);
+ setVolume(50);assert.equal(api.audioCue('tank-shot'),true);assert.equal(peaks.at(-1),full/2);
+ setVolume(0);const before=tones.length;assert.equal(api.audioCue('tank-shot'),false);assert.equal(tones.length,before);
+ if(oldPrefs==null)savedStorage.delete('rr-options-v06');else savedStorage.set('rr-options-v06',oldPrefs);api.loadPrefs();api.comfort.sound=true;
+ console.log('SR-SFX-01 direct synthesized gain and zero-volume node gate PASS');
 }
 {
  click('solo');
