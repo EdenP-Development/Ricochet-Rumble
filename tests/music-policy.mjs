@@ -37,3 +37,18 @@ assert.equal(send('dispose')[0].type,'stop');
 assert.deepEqual(send('context','match'),[]);
 assert.deepEqual(createMusicPolicy([]).dispatch({type:'unlock'}),[]);
 console.log('SR-A01 synthetic policy assertions PASS');
+
+const q=createMusicPolicy([...manifest,null,{id:'m1',group:'menu',approved:true,src:'duplicate'}, {id:'bad',group:'menu',approved:true,src:''}]);
+q.dispatch({type:'foreground',value:true});q.dispatch({type:'unlock'});
+let first=q.dispatch({type:'context',value:'home'})[0];
+assert.equal(first.id,'m1');
+let second=q.dispatch({type:'error',generation:first.generation})[0];
+assert.equal(second.id,'m2');
+assert.deepEqual(q.dispatch({type:'error',generation:first.generation}),[]);
+assert.equal(q.dispatch({type:'error',generation:second.generation})[0].type,'stop');
+assert.deepEqual(q.dispatch({type:'context',value:'help'}),[]);
+assert.deepEqual(q.dispatch({type:'volume',value:.7}),[]);
+assert.equal(q.dispatch({type:'foreground',value:false}).length,0);
+assert.equal(q.dispatch({type:'foreground',value:true})[0].id,'m1');
+assert.doesNotThrow(()=>createMusicPolicy(null));
+console.log('SR-A02 bounded fallback and manifest fixtures PASS');
