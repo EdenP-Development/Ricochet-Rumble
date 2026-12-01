@@ -1,5 +1,8 @@
 # Sector Rebound — CONTINUE HERE
 
+> **2026-12-01 B1-GAME-03 replacement policy:** Baseline fb2bfae [CI 46675355258](https://github.com/EdenP-Development/Ricochet-Rumble/actions/runs/46675355258) PASS: 216 team deployment and 450 vehicle scenarios; 720 garages, no overlaps, 360/360 initial neutral route gap <=1, 341 first and 308 second team drops, gaps <=2. Previous GitHub API failure resolved using shared blob and atomic tree. Candidate ae141388e8de7b77eeca9ff57c9ddc004c874c7e raises ordinary drop spacing to 150 and applies neutral destroyed replacement 150 vehicle /180 actor clearance, team gap <=2 and base approach exclusion; garage replacements remain within 220 of home and defer if unsafe. Existing IDs/types and cap 10 retained. Added replacement candidate probes to 450-case matrix; CI pending at commit. Next verify exact head, examine garage replacement availability (strict actor clearance may cause delays), test dynamic respawns and map-specific caps before tuning camera/CTF. No signing/merge/release.
+
+
 > **2026-12-01 SR-FEEL-02 interaction cues:** SFX preview fab776e [CI 46660539778](https://github.com/EdenP-Development/Ricochet-Rumble/actions/runs/46660539778) PASS. Candidate e90fdad2e4d8cca9f02e707fbd6b242688a8be2b adds distinct rising board and descending exit synth cues on successful seat-zero interactions, 160ms per-cue throttle, existing SFX gain/mute, mirrored runtime, direct cue tests. CI pending; LAN guest parity and physical audibility remain pending, no network protocol or gameplay rule changes. Next verify CI then seeded team spawn and vehicle balance audit; preserve audio asset/native verification and CTF/camera roadmap. No approved music, merge, signing or release.
 
 
