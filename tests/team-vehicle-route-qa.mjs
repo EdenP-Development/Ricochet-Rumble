@@ -59,7 +59,7 @@ function install(){
 }
 const game=source.replace(ending,'\n('+install.toString()+')();\n})();');
 const allowed=new Set(['index.html','style.css','game.js','forward-bays.js','ctf-rules.js',
- 'ctf-ai.js','scored-match.js','dossier.js','save-backup.js','daily-sector.js']);
+ 'ctf-ai.js','scored-match.js','dossier.js','save-backup.js','daily-sector.js','music-runtime.js','lan-room.js','lan-series.js']);
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
  if(!allowed.has(name)){res.writeHead(404);res.end();return;}
