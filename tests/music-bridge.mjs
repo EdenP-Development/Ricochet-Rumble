@@ -10,11 +10,11 @@ for(const [patch,expected] of [
 assert.equal(createMusicBridge([],()=>{throw Error('empty manifest must not create policy')},()=>{}),null);
 const events=[];
 const bridge=createMusicBridge([{}],()=>({}),()=>({dispatch:e=>events.push(e),dispose:()=>events.push({type:'dispose'})}));
-bridge.sync(base);assert.deepEqual(events.map(e=>e.type),['volume','context','pause','foreground']);
+bridge.sync(base);assert.deepEqual(events,[{type:'sync',context:'home',paused:false,foreground:true,volume:1}]);
 events.length=0;bridge.sync(base);assert.deepEqual(events,[]);
 bridge.unlock();assert.equal(events.pop().type,'unlock');
-bridge.sync({...base,foreground:false,mode:'solo',paused:true});assert.equal(events[0].type,'foreground');assert.equal(events[0].value,false);
-events.length=0;bridge.sync({...base,mode:'solo',paused:true});assert.deepEqual(events,[{type:'foreground',value:true}]);
+bridge.sync({...base,foreground:false,mode:'solo',paused:true});assert.equal(events[0].type,'sync');assert.equal(events[0].foreground,false);assert.equal(events[0].context,'match');
+events.length=0;bridge.sync({...base,mode:'solo',paused:true});assert.deepEqual(events,[{type:'sync',context:'match',paused:true,foreground:true,volume:1}]);
 bridge.suspend();assert.equal(events.at(-1).value,false);
 bridge.dispose();assert.equal(events.at(-1).type,'dispose');
 console.log('SR-A04 game context and bridge dispatch fixtures PASS');

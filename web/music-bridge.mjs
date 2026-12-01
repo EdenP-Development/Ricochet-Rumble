@@ -13,22 +13,17 @@ export function resolveMusicContext(s) {
 export function createMusicBridge(entries, policyFactory, playerFactory) {
  if(!entries.length) return null;
  const player=playerFactory(policyFactory(entries));
- let prior={};
- function send(type,value) {
-  if(prior[type]===value)return;
-  prior[type]=value;player.dispatch({type,value});
- }
+ let prior='', disposed=false;
  return {
   sync(s) {
-   // Close the foreground gate while applying context/preferences on reentry.
-   if(!s.foreground)send('foreground',false);
-   send('volume',s.enabled?1:0);
-   send('context',resolveMusicContext(s));
-   send('pause',!!s.paused);
-   if(s.foreground)send('foreground',true);
+   if(disposed)return;
+   const event={type:'sync',context:resolveMusicContext(s),paused:!!s.paused,foreground:!!s.foreground,volume:s.enabled?1:0};
+   const key=JSON.stringify(event);
+   if(key===prior)return;
+   prior=key;player.dispatch(event);
   },
-  unlock(){player.dispatch({type:'unlock'});},
-  suspend(){send('foreground',false);},
-  dispose(){player.dispose();}
+  unlock(){if(!disposed)player.dispatch({type:'unlock'});},
+  suspend(){if(!disposed){prior='';player.dispatch({type:'foreground',value:false});}},
+  dispose(){if(!disposed){disposed=true;player.dispose();}}
  };
 }

@@ -22,6 +22,9 @@ jobs:
           node tests/music-policy.mjs
           node tests/music-player.mjs
           node tests/music-manifest.mjs
+          node tests/music-bridge.mjs
+          node tools/build-music-bundle.mjs --check
+          node --check web/music-runtime.js
           node tests/smoke.mjs
           node tests/scored-match-kernel.mjs
           node tests/save-backup.mjs

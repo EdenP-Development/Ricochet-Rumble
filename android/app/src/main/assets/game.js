@@ -2342,6 +2342,7 @@ const AUDIO_CUES={
 let musicGesture=false,musicNext=0,musicStep=0,musicScene='';
 function armMusic(){
  musicGesture=true;
+ if(window.SRMusic){syncRecordedMusic();window.SRMusic.unlock();return;}
  if(!comfort.music)return;
  try{
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -2351,7 +2352,29 @@ function armMusic(){
  }catch(_){}
 }
 document.addEventListener('pointerdown',armMusic,{passive:true});
+// Recorded music remains dormant with an empty manifest; the legacy music
+// and procedural SFX are unchanged. Native activation needs lifecycle QA.
+let recordedMusicNext=0;
+function syncRecordedMusic(){
+ const bridge=window.SRMusic;if(!bridge)return;
+ const showing=!menu.classList.contains('hidden');
+ const kind=showing&&panel.querySelector('.hangar-screen')?'hangar':
+  showing&&panel.querySelector('.mission-setup-screen,.custom-screen,.mode-screen')?'setup':
+  showing&&panel.querySelector('.lan-entry,.lan-lobby,.lan-utility')?'lobby':'home';
+ bridge.sync({mode,panel:kind,lobby:!!lanLobby?.active,
+  recovery:showing&&!!panel.querySelector('.lan-recovery'),connected,
+  spectating:lanSpectating,finished:mode!=='idle'&&state?.winner>=0,
+  paused:mode!=='idle'&&!lanLobby?.active&&(paused||showing),
+  enabled:comfort.music,foreground:!document.hidden});
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)window.SRMusic?.suspend();});
+window.addEventListener?.('pagehide',()=>window.SRMusic?.suspend());
 function updateMusic(){
+ if(window.SRMusic){
+  const now=performance.now();
+  if(now>=recordedMusicNext){recordedMusicNext=now+100;syncRecordedMusic();}
+  return;
+ }
  if(!musicGesture||!comfort.music||document.hidden)return;
  const scene=(mode==='idle' || !menu.classList.contains('hidden'))?'menu':(!paused&&state?.winner<0?'combat':null);
  if(!scene)return;

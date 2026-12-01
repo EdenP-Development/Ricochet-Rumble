@@ -42,6 +42,16 @@ export function createMusicPolicy(manifest) {
     dispatch(event) {
       if (disposed) return [];
       switch(event.type) {
+        case 'sync': {
+          const oldVolume=volume;
+          if(groups[context]!==groups[event.context] || (!foreground&&event.foreground===true))failed.clear();
+          context=event.context; paused=event.paused===true; foreground=event.foreground===true;
+          if(Number.isFinite(event.volume))volume=Math.max(0,Math.min(1,event.volume));
+          const effects=reconcile();
+          if(track && oldVolume!==volume && !effects.some(e=>e.type==='replace'))
+            effects.push({type:'volume',value:volume,generation});
+          return effects;
+        }
         case 'context':
           if (context !== event.value) { if (groups[context] !== groups[event.value]) { paused=false; failed.clear(); } context=event.value; }
           break;
