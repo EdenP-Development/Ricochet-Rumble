@@ -187,5 +187,5 @@ function createMusicBridge(entries, policyFactory, playerFactory) {
  };
 }
 
-window.SRMusic=window.AndroidBridge?null:createMusicBridge(approvedMusicEntries(MUSIC_MANIFEST),createMusicPolicy,createMusicPlayer);
+window.SRMusic=createMusicBridge(approvedMusicEntries(MUSIC_MANIFEST),createMusicPolicy,createMusicPlayer);
 })();

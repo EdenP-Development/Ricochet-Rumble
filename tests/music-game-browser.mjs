@@ -58,4 +58,31 @@ try{
  assert.equal(await page.evaluate(()=>musicMedia.length),0);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log('SR-A04 real game navigation, media continuity and persisted mute PASS');
+ await page.close();
+ const native=await browser.newPage({viewport:{width:915,height:412}});
+ native.on('pageerror',e=>errors.push(e.message));
+ await native.route('**/*',r=>{if(!r.request().url().startsWith(origin+'/')){external.push(r.request().url());return r.abort();}return r.continue();});
+ await native.addInitScript(()=>{
+  const A=window.Audio;window.musicMedia=[];window.Audio=function(...args){const a=new A(...args);musicMedia.push(a);return a;};
+  window.nativeReady=false;
+  window.AndroidBridge={musicReady(){return window.nativeReady;},stopNetwork(){},sendPacket(){}};
+ });
+ await native.goto(origin);
+ await native.locator('#menu [data-action="dossier"]').click();
+ await native.waitForTimeout(250);
+ assert.equal(await native.evaluate(()=>musicMedia.length),0,'startup gate blocks playback and unlock');
+ await native.evaluate(()=>{window.nativeReady=true;});
+ await native.waitForTimeout(250);
+ assert.equal(await native.evaluate(()=>musicMedia.length),0,'readiness alone does not unlock');
+ await native.locator('#menu [data-action="dossier-back"]').click();
+ await native.waitForFunction(()=>musicMedia[0]?.currentTime>.03&&!musicMedia[0].paused);
+ await native.evaluate(()=>{window.nativeReady=false;window.SRMusic.suspend();});
+ await native.waitForFunction(()=>musicMedia.every(a=>a.paused&&!a.hasAttribute('src')));
+ await native.evaluate(()=>{window.nativeReady=true;});
+ await native.waitForFunction(()=>musicMedia.length===2&&!musicMedia[1].paused);
+ await native.evaluate(()=>{window.AndroidBridge.musicReady=()=>{throw Error('bridge unavailable');};});
+ await native.waitForFunction(()=>musicMedia.every(a=>a.paused&&!a.hasAttribute('src')));
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ console.log('SR-A05 simulated Android readiness, focus loss and fail-closed bridge PASS');
+ await native.close();
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}

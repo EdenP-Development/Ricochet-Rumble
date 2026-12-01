@@ -2342,7 +2342,7 @@ const AUDIO_CUES={
 let musicGesture=false,musicNext=0,musicStep=0,musicScene='';
 function armMusic(){
  musicGesture=true;
- if(window.SRMusic){syncRecordedMusic();window.SRMusic.unlock();return;}
+ if(window.SRMusic){syncRecordedMusic();if(recordedMusicReady())window.SRMusic.unlock();return;}
  if(!comfort.music)return;
  try{
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -2353,8 +2353,13 @@ function armMusic(){
 }
 document.addEventListener('pointerdown',armMusic,{passive:true});
 // Recorded music remains dormant with an empty manifest; the legacy music
-// and procedural SFX are unchanged. Native activation needs lifecycle QA.
+// and procedural SFX are unchanged. Native readiness is fail-closed.
 let recordedMusicNext=0;
+function recordedMusicReady(){
+ if(document.hidden)return false;
+ if(!window.AndroidBridge)return true;
+ try{return window.AndroidBridge.musicReady()===true;}catch(_){return false;}
+}
 function syncRecordedMusic(){
  const bridge=window.SRMusic;if(!bridge)return;
  const showing=!menu.classList.contains('hidden');
@@ -2365,7 +2370,7 @@ function syncRecordedMusic(){
   recovery:showing&&!!panel.querySelector('.lan-recovery'),connected,
   spectating:lanSpectating,finished:mode!=='idle'&&state?.winner>=0,
   paused:mode!=='idle'&&!lanLobby?.active&&(paused||showing),
-  enabled:comfort.music,foreground:!document.hidden});
+  enabled:comfort.music,foreground:recordedMusicReady()});
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)window.SRMusic?.suspend();});
 window.addEventListener?.('pagehide',()=>window.SRMusic?.suspend());
