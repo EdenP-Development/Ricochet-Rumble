@@ -2856,9 +2856,9 @@ const CAMERA_APRON=420;
 // AI acquisition rates, projectile lifetime or simulation camera authority.
 function unitTargetZoom(t){
  if(!t)return 1.00; // Preserve empty-state and preview camera baseline.
- if(t.onFoot)return .94; // M2 v2: modest pilot tactical pullback.
+ if(t.onFoot)return .87; // B1-GAME-04: wider tactical camera candidate.
  const v=currentVehicle(t);
- return v?.type==='mech'?.69:v?.type==='tank'?.73:.94;
+ return v?.type==='mech'?.64:v?.type==='tank'?.68:.87;
 }
 function cameraZoom(t=state?.tanks?.[mode==='guest'?1:0]){
  return mazeGrid?Math.max(unitTargetZoom(t),W/(worldW+CAMERA_APRON*2),H/(worldH+CAMERA_APRON*2)):1;
