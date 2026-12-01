@@ -26,6 +26,7 @@ jobs:
           java -cp "$classes" com.playereden.ricochetrumble.MusicReadinessTest
           cmp web/game.js android/app/src/main/assets/game.js
           node --check web/game.js
+          node tests/menu-pages.mjs
           node tests/music-policy.mjs
           node tests/music-player.mjs
           node tests/music-manifest.mjs
