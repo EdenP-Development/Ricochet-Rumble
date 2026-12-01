@@ -46,6 +46,7 @@ public final class MainActivity extends Activity {
     private static final int MAX_PACKET = 32768;
     private WebView web;
     private StartupBrandingOverlay startupBranding;
+    private final MusicReadiness musicReadiness = new MusicReadiness();
     private NsdManager nsd;
     private NsdManager.RegistrationListener registration;
     private NsdManager.DiscoveryListener discovery;
@@ -96,8 +97,9 @@ public final class MainActivity extends Activity {
         // Owner-approved standalone Spudacus intro at first cold Activity startup.
         // Existing saves, LAN game identity and WebView initialization are unchanged.
         if (savedInstanceState == null) {
-            startupBranding = StartupBrandingOverlay.attach(this, startupRoot);
+            startupBranding = StartupBrandingOverlay.attach(this, startupRoot, () -> musicReadiness.startupComplete());
         }
+        if (startupBranding == null) musicReadiness.startupComplete();
     }
 
     private void enterImmersiveMode() {
@@ -114,11 +116,12 @@ public final class MainActivity extends Activity {
     // of the arena; never auto-resume when focus is restored.
     private void pauseGameForLifecycle() {
         if (web != null) {
-            web.evaluateJavascript("window.RR && window.RR.appPause && window.RR.appPause()", null);
+            web.evaluateJavascript("window.SRMusic && window.SRMusic.suspend(); window.RR && window.RR.appPause && window.RR.appPause()", null);
         }
     }
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        musicReadiness.setFocused(hasFocus);
         if (hasFocus) enterImmersiveMode();
         else pauseGameForLifecycle();
     }
@@ -409,6 +412,7 @@ public final class MainActivity extends Activity {
         }
     }
     private final class GameBridge {
+        @JavascriptInterface public boolean musicReady() { return musicReadiness.isReady(); }
         @JavascriptInterface public void shareBackup(String text) {
             runOnUiThread(() -> shareOfflineBackup(text));
         }
@@ -419,6 +423,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void sendPacket(String packet) { send(packet); }
     }
     @Override protected void onPause() {
+        musicReadiness.setResumed(false);
         // Idempotent with window-focus loss and WebView visibility events.
         pauseGameForLifecycle();
         super.onPause();
@@ -426,6 +431,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
+        musicReadiness.setResumed(true);
         enterImmersiveMode();
         if (web != null) web.onResume();
         if (hostEndedInBackground) {
@@ -434,6 +440,7 @@ public final class MainActivity extends Activity {
         }
     }
     @Override protected void onStop() {
+        musicReadiness.setResumed(false);
         if (startupBranding != null) startupBranding.skip();
         boolean wasHosting = isHosting;
         boolean wasConnected = connection != null;
@@ -444,7 +451,7 @@ public final class MainActivity extends Activity {
         if (wasConnected && !wasHosting) signalType("disconnected");
         super.onStop();
     }
-    @Override protected void onDestroy() { if (startupBranding != null) startupBranding.skip(); closeNetwork(); if (web != null) { web.removeJavascriptInterface("AndroidBridge"); web.destroy(); web = null; } super.onDestroy(); }
+    @Override protected void onDestroy() { musicReadiness.dispose(); if (startupBranding != null) startupBranding.skip(); closeNetwork(); if (web != null) { web.removeJavascriptInterface("AndroidBridge"); web.destroy(); web = null; } super.onDestroy(); }
     @Override public void onBackPressed() {
         if (startupBranding != null && startupBranding.isVisible()) { startupBranding.skip(); return; }
         if (web != null) web.evaluateJavascript("window.RR && window.RR.openMenu && window.RR.openMenu()", null);

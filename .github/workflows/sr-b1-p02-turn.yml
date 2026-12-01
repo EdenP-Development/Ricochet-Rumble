@@ -15,8 +15,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - run: |
           set -euo pipefail
+          classes=$(mktemp -d)
+          javac -d "$classes" android/app/src/main/java/com/playereden/ricochetrumble/MusicReadiness.java tests/java/MusicReadinessTest.java
+          java -cp "$classes" com.playereden.ricochetrumble.MusicReadinessTest
           cmp web/game.js android/app/src/main/assets/game.js
           node --check web/game.js
           node tests/music-policy.mjs

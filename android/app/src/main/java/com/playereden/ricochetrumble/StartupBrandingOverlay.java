@@ -30,14 +30,20 @@ final class StartupBrandingOverlay {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable exitDelay;
     private boolean finished;
+    private final Runnable onFinished;
 
-    private StartupBrandingOverlay(FrameLayout parent, FrameLayout surface, ImageView logo) {
+    private StartupBrandingOverlay(FrameLayout parent, FrameLayout surface, ImageView logo, Runnable onFinished) {
         this.parent = parent;
         this.surface = surface;
         this.logo = logo;
+        this.onFinished = onFinished;
     }
 
     static StartupBrandingOverlay attach(Activity activity, FrameLayout parent) {
+        return attach(activity, parent, () -> {});
+    }
+
+    static StartupBrandingOverlay attach(Activity activity, FrameLayout parent, Runnable onFinished) {
         // Reduced-motion/disabled animators: no animation or arbitrary hold.
         if (!ValueAnimator.areAnimatorsEnabled()) return null;
         final Bitmap bitmap;
@@ -62,7 +68,7 @@ final class StartupBrandingOverlay {
         surface.addView(image);
         parent.addView(surface, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        StartupBrandingOverlay intro = new StartupBrandingOverlay(parent, surface, image);
+        StartupBrandingOverlay intro = new StartupBrandingOverlay(parent, surface, image, onFinished);
         // Android Back and a real tap or screen-reader click both skip everything.
         surface.setOnClickListener(v -> intro.skip());
         surface.setOnTouchListener((v, event) -> {
@@ -118,5 +124,6 @@ final class StartupBrandingOverlay {
         if (exitDelay != null) handler.removeCallbacks(exitDelay);
         logo.animate().setListener(null).cancel();
         if (surface.getParent() == parent) parent.removeView(surface);
+        onFinished.run();
     }
 }
