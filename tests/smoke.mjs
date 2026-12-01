@@ -158,8 +158,8 @@ assert.equal(node('player1-label').textContent,startingSide===0?'CORAL · ENEMIE
  try{
   for(const aimed of [false,true]){
    const human=turn(hum,0,false,true,aimed),ai=turn(bot,1,true,true,aimed);
-   assert.ok(Math.abs(human-6.5*dt)<1e-9,'human pilot cap 6.5 rad/s');
-   assert.ok(Math.abs(ai-6.5*dt)<1e-9,'AI pilot cap 6.5 rad/s');
+   assert.ok(Math.abs(human-7.02*dt)<1e-9,'human pilot cap 6.5 rad/s');
+   assert.ok(Math.abs(ai-7.02*dt)<1e-9,'AI pilot cap 6.5 rad/s');
    assert.ok(Math.abs(human-ai)<1e-9,'pilot turn parity across human and AI inputs');
    const tankHuman=turn(hum,0,false,false,aimed),tankBot=turn(bot,1,true,false,aimed);
    const expectedVehicle=(aimed?4.2:12)*dt;
@@ -1664,19 +1664,19 @@ console.log('PASS playable CQC contract: real 10 pilot KOs, protected safe respa
  assert.equal(api.projectileHitRadius(pilot,{kind:'shell'}),14,'tank shells have unchanged pilot radius');
  pilot.a=0;
  api.tankMove(pilot,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(pilot.a-6.5*dt)<.000001,'CQC local thumb facing is deliberately slower than previous 12rad/s');
+ assert.ok(Math.abs(pilot.a-7.02*dt)<.000001,'CQC local thumb facing is deliberately slower than previous 12rad/s');
  pilot.a=0;
  api.tankMove(pilot,{moveX:0,moveY:1,aimX:1,aimY:0,bot:false},dt,0);
  assert.equal(pilot.a,0,'right-thumb aim stays east while left joystick moves south');
  api.tankMove(pilot,{moveX:0,moveY:1,aimX:0,aimY:-1,bot:false},dt,0);
- assert.ok(Math.abs(pilot.a+6.5*dt)<.000001,'right thumb controls aim even while moving the other way');
+ assert.ok(Math.abs(pilot.a+7.02*dt)<.000001,'right thumb controls aim even while moving the other way');
  pilot.a=0;
  api.tankMove(pilot,{moveX:0,moveY:0,aimX:0,aimY:1,bot:false},dt,0);
  assert.ok(pilot.a>0,'stand-still FIRE drag permits fine aiming without steering');
  const bot=game.tanks[1];
  bot.a=0;
  api.tankMove(bot,{moveX:0,moveY:1,bot:true},dt,1);
- assert.ok(Math.abs(bot.a-6.5*dt)<.000001,'bot pilot now shares the human 6.5rad/s movement turn cap');
+ assert.ok(Math.abs(bot.a-7.02*dt)<.000001,'bot pilot now shares the human 7.02rad/s movement turn cap');
 
  api.beginFireAim({pointerId:77,clientX:210,clientY:240});
  assert.equal(api.fireAim.active,false);
@@ -1821,13 +1821,13 @@ console.log('PASS scored vehicle FFA: tank armor not KO, real ejection, safe pil
  assert.ok(166<222,'normal Survival tank is faster than the experimental scored tank');
  human.a=0;human.vx=0;human.vy=0;
  api.tankMove(human,{moveX:0,moveY:1,bot:false},dt,0);
- close(human.a,2.6*dt,'scored FFA human hull rotates deliberately');
+ close(human.a,2.86*dt,'scored FFA human hull rotates deliberately');
  bot.a=0;bot.vx=0;bot.vy=0;botVehicle.type='tank';
  api.tankMove(bot,{moveX:1,moveY:0,bot:true},dt,1);
  close(bot.vx,136*9*dt,'AI in scored vehicle FFA also slows; no unfair human-only nerf');
  bot.a=0;bot.vx=0;bot.vy=0;
  api.tankMove(bot,{moveX:0,moveY:1,bot:true},dt,1);
- close(bot.a,2.6*dt,'AI rotation also slows');
+ close(bot.a,2.86*dt,'AI rotation also slows');
  humanVehicle.type='mech';human.a=0;human.vx=0;human.vy=0;
  api.tankMove(human,{moveX:1,moveY:0,bot:false},dt,0);
  close(human.vx,166*.76*9*dt,'mech retains its original .76 relative movement factor');
@@ -1850,17 +1850,17 @@ console.log('PASS scored vehicle FFA: tank armor not KO, real ejection, safe pil
  close(old.vx,222*9*dt,'legacy Survival player tank movement preserved');
  old.a=0;old.vx=0;old.vy=0;
  api.tankMove(old,{moveX:0,moveY:1,bot:false},dt,0);
- close(old.a,12*dt,'legacy Survival player tank turn preserved');
+ close(old.a,13.2*dt,'legacy Survival player tank turn modestly increased');
  api.newMatch('cqc');
  const pilot=st().tanks[0];pilot.a=0;pilot.vx=0;pilot.vy=0;
  api.tankMove(pilot,{moveX:0,moveY:1,bot:false},dt,0);
- close(pilot.a,6.5*dt,'owner-approved CQC pilot turning unchanged');
+ close(pilot.a,7.02*dt,'CQC pilot shared ceiling modestly increased');
 }
-console.log('PASS scored vehicle FFA tactical pacing: 166/136 movement and 2.6rad joystick steering; 415 shell and 2.55s lifetime/4-cap unchanged; original CQC and Survival intact.');
+console.log('PASS scored vehicle FFA tactical pacing: 166/136 movement and 2.86rad joystick steering; 415 shell and 2.55s lifetime/4-cap unchanged; CQC and Survival movement intact.');
 
 
 // Owner-approved simplified vehicle controls: MOVE steers at the existing
-// scored 2.6rad/s cap; FIRE remains separate. Pilot FIRE drag stays intact.
+// scored 2.86rad/s cap; FIRE remains separate. Pilot FIRE drag stays intact.
 {
  const api=win.__test,dt=1/60;
  assert.ok(!menuHtml.includes('id="vehicle-aim"'),'separate vehicle AIM pad removed');
@@ -1871,7 +1871,7 @@ console.log('PASS scored vehicle FFA tactical pacing: 166/136 movement and 2.6ra
  t.a=0;t.vx=t.vy=0;
  const px=t.x,py=t.y,originalShells=s.bullets.length;
  api.tankMove(t,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(t.a-2.6*dt)<1e-6,'scored tank uses approved MOVE turn rate');
+ assert.ok(Math.abs(t.a-2.86*dt)<1e-6,'scored tank uses approved MOVE turn rate');
  assert.ok(Math.hypot(t.x-px,t.y-py)<.005,'90 degree turn pivots at hull center');
  assert.equal(s.bullets.length,originalShells,'steering does not fire');
  t.a=0;t.vx=t.vy=0;
@@ -1889,11 +1889,11 @@ console.log('PASS scored vehicle FFA tactical pacing: 166/136 movement and 2.6ra
  api.newMatch('scored_tdm');
  const team=st().tanks[0];team.a=0;team.vx=team.vy=0;
  api.tankMove(team,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(team.a-2.6*dt)<1e-6,'TDM also uses simple steering');
+ assert.ok(Math.abs(team.a-2.86*dt)<1e-6,'TDM also uses simple steering');
  const mech=st().vehicles[team.vehicleId];mech.type='mech';
  team.a=0;team.vx=team.vy=0;
  api.tankMove(team,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(team.a-2.6*dt)<1e-6,'mech steering pace is unchanged');
+ assert.ok(Math.abs(team.a-2.86*dt)<1e-6,'mech shares adjusted vehicle steering pace');
  api.newMatch('cqc');
  api.beginFireAim({pointerId:48,clientX:200,clientY:200},'fire');
  api.updateFireAim({pointerId:48,clientX:200,clientY:240});
@@ -1921,7 +1921,7 @@ console.log('PASS owner vehicle control simplification: centered MOVE steering, 
  assert.equal(input.fire,false,'dragging FIRE does not fire until release');
  p.a=0;p.vx=p.vy=0;
  a.tankMove(p,{moveX:1,moveY:0,aimX:0,aimY:1},dt,0);
- assert.ok(Math.abs(p.a-6.5*dt)<1e-6,'Solo Survival pilot turns 6.5rad/s with independent aim');
+ assert.ok(Math.abs(p.a-7.02*dt)<1e-6,'Solo Survival pilot turns 7.02rad/s with independent aim');
  p.a=0;p.vx=p.vy=0;
  a.tankMove(p,{moveX:1,moveY:0},dt,0);
  assert.ok(Math.abs(p.vx-268*9*dt)<1e-6,'pilot speed unaffected');
@@ -1948,7 +1948,7 @@ console.log('PASS owner vehicle control simplification: centered MOVE steering, 
  a.beginFireAim({pointerId:605,clientX:200,clientY:200},'fire');
  assert.equal(a.fireAim.pointerId,null,'paused LAN host cannot queue an accidental shot');
  a.tankMove(host,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(host.a-6.5*dt)<1e-6,'LAN host uses accepted on-foot turn rate');
+ assert.ok(Math.abs(host.a-7.02*dt)<1e-6,'LAN host uses accepted on-foot turn rate');
  a.newMatch('guest');
  st().tanks[1].onFoot=true;st().tanks[1].vehicleId=null;
  a.beginFireAim({pointerId:606,clientX:200,clientY:200},'fire');
@@ -1956,7 +1956,7 @@ console.log('PASS owner vehicle control simplification: centered MOVE steering, 
  a.newMatch('cqc');
  const cqc=st().tanks[0];cqc.a=0;
  a.tankMove(cqc,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(cqc.a-6.5*dt)<1e-6,'owner-positive CQC aiming preserved');
+ assert.ok(Math.abs(cqc.a-7.02*dt)<1e-6,'owner-positive CQC aiming preserved');
 }
 console.log('PASS Solo and LAN pilot FIRE-drag parity, independent heading, ejection reset and CQC baseline.');
 
