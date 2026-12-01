@@ -2151,22 +2151,39 @@ function shoot(owner){if(state.lives[owner]<=0)return false;
  audioCue(foot?'pilot-shot':v?.type==='mech'?'mech-shot':'tank-shot',b.x,b.y);
  refreshHUD();return true;
 }
+// Bounded, match-local recent elimination history. No persistence or LAN authority changes.
+function rememberSpawnDeath(t){
+ const now=state.elapsedSeconds||0;
+ state.recentDeaths=(state.recentDeaths||[]).filter(d=>now-d.at<12);
+ state.recentDeaths.push({x:t.x,y:t.y,at:now});
+ if(state.recentDeaths.length>24)state.recentDeaths.shift();
+}
+function spawnDeathHistory(){
+ const now=state.elapsedSeconds||0;
+ return (state.recentDeaths||[]).filter(d=>now-d.at<12);
+}
 function respawn(victim){const enemies=state.tanks.filter((_,i)=>i!==victim&&state.lives[i]>0&&!friendly(victim,i));const spots=[];
  if(mazeGrid){for(let r=0;r<mazeGrid.rows;r++)for(let c=0;c<mazeGrid.cols;c++)spots.push([(c+.5)*mazeGrid.cell,(r+.5)*mazeGrid.cell]);}
  else spots.push(...[[130,300],[830,300],[130,100],[830,500],[480,96],[480,500],[130,480],[830,120],[340,70],[620,525]]);
  const pool=spots.filter(([x,y])=>!blocked(x,y,isPilotMatch()?11:25)&&(isPilotMatch()||!parkedVehicleAt(x,y,25))&&state.tanks.every((other,j)=>j===victim||state.lives[j]===0||Math.hypot(x-other.x,y-other.y)>65));
  pool.sort((a,b)=>Math.min(...enemies.map(t=>Math.hypot(b[0]-t.x,b[1]-t.y)),10000)-Math.min(...enemies.map(t=>Math.hypot(a[0]-t.x,a[1]-t.y)),10000));
- let selected=pool[0];
+ const alive=state.tanks.filter((_,i)=>i!==victim&&state.lives[i]>0);
+ const options={blocked:(x,y)=>blocked(x,y,isPilotMatch()?12:25),enemies,actors:alive,bullets:state.bullets,lineOfSight:hasLineOfSight,recentDeaths:spawnDeathHistory()};
+ const choose=points=>window.SectorScored?.chooseSafeScoreSpawn(points.map(([x,y])=>({x,y})),options);
+ let selected=null;
  if(state.forwardBays&&mazeGrid){
   const home=state.forwardBays.bays[teamOf(victim)];
   const distance=window.SectorForwardBays.routeDistances(mazeGrid.open,home.cellIndex);
   const at=p=>Math.floor(p[1]/mazeGrid.cell)*mazeGrid.cols+Math.floor(p[0]/mazeGrid.cell);
   for(const depth of [2,4,7]){
    const inTerritory=pool.filter(p=>distance[at(p)]>=0&&distance[at(p)]<=depth);
-   if(inTerritory.length){selected=inTerritory[0];break;}
+   const site=choose(inTerritory);if(site){selected=[site.x,site.y];break;}
   }
  }
- const [x,y]=selected||startingPosition(victim),t=state.tanks[victim];Object.assign(t,{x,y,a:0,vx:0,vy:0,shield:1.8,powerType:null,powerTimer:0,flash:0,recoil:0,trackLeft:0,trackRight:0,ejectAnim:0,onFoot:isPilotMatch()?true:false,vehicleId:null});
+ if(!selected){const site=choose(pool);if(site)selected=[site.x,site.y];}
+ // Preserve immediate finite-life recovery until a pending-deployment state is implemented.
+ // If strict safety is impossible, prefer a non-overlapping legacy candidate.
+ const [x,y]=selected||pool[0]||startingPosition(victim),t=state.tanks[victim];Object.assign(t,{x,y,a:0,vx:0,vy:0,shield:1.8,powerType:null,powerTimer:0,flash:0,recoil:0,trackLeft:0,trackRight:0,ejectAnim:0,onFoot:isPilotMatch()?true:false,vehicleId:null});
  state.bullets=state.bullets.filter(b=>Math.hypot(b.x-x,b.y-y)>50);}
 function registerHit(attacker,victim){if(state.winner>=0||state.lives[victim]<=0||state.tanks[victim].shield>0||(attacker!==victim&&friendly(attacker,victim)&&!friendlyFireEnabled()))return false;
  quietContactSeconds=0;const target=state.tanks[victim];if(target.powerType==='guard'&&target.powerTimer>0){target.powerType=null;target.powerTimer=0;emitFx('guard',target.x,target.y,'#b59aff');audioCue('barrier',target.x,target.y);state.event='BARRIER BLOCKED THE HIT!';state.eventTimer=.8;return false;}
@@ -2179,7 +2196,7 @@ function registerHit(attacker,victim){if(state.winner>=0||state.lives[victim]<=0
  }}
  // A scored vehicle life can ONLY end when its pilot is genuinely on foot.
  if(isScoredMatch())return false;
- emitFx('hit',target.x,target.y,combatColor(victim),attacker,victim);if(victim===(mode==='guest'?1:0)){screenKick=comfort.shake?3.2:0;damagePulse=.58;}state.lives[victim]--;if(state.deaths)state.deaths[victim]++;if(attacker!==victim&&!friendly(attacker,victim))state.kos[attacker]++;state.event=attacker!==victim&&friendly(attacker,victim)?'FRIENDLY HIT · NO KO':label(victim)+' LOSES A LIFE!';state.eventTimer=.85;audioCue('pilot-hit',target.x,target.y);
+ emitFx('hit',target.x,target.y,combatColor(victim),attacker,victim);if(victim===(mode==='guest'?1:0)){screenKick=comfort.shake?3.2:0;damagePulse=.58;}rememberSpawnDeath(target);state.lives[victim]--;if(state.deaths)state.deaths[victim]++;if(attacker!==victim&&!friendly(attacker,victim))state.kos[attacker]++;state.event=attacker!==victim&&friendly(attacker,victim)?'FRIENDLY HIT · NO KO':label(victim)+' LOSES A LIFE!';state.eventTimer=.85;audioCue('pilot-hit',target.x,target.y);
  if(state.lives[victim]>0){respawn(victim);if(state.respawns)state.respawns[victim]++;}else{target.vx=target.vy=0;target.powerType=null;target.powerTimer=0;state.bullets=state.bullets.filter(b=>b.owner!==victim);
  const active=state.tanks.map((_,i)=>i).filter(i=>state.lives[i]>0),teams=[...new Set(active.map(i=>teamOf(i)))];
  if(teams.length<=1){state.winnerTeam=teams[0]??teamOf(attacker);state.winner=active[0]??attacker;state.event=state.config.teamMode==='coop'?(state.winnerTeam===0?'HUMANS WIN!':'BOTS WIN!'):state.config.teamMode==='teams'?(`TEAM ${state.winnerTeam===0?'BLUE':'RED'} WINS!`):(label(state.winner)+' WINS!');state.eventTimer=0;}}
@@ -2208,6 +2225,7 @@ function creditScoredPilotKO(attacker,victim){
  if(next===state.scored)return false;
  // The scored kernel still tracks true pilot deaths but cannot decide CTF.
  if(isCtfMatch()&&next.finished)next=Object.freeze({...next,finished:false,result:null});
+ rememberSpawnDeath(t);
  state.scored=next;state.kos=[...next.operatorKOs];state.deaths=[...next.deaths];
  state.lives[victim]=0;t.respawnWait=1.6;t.shield=0;t.vx=0;t.vy=0;t.powerType=null;t.powerTimer=0;
  state.bullets=state.bullets.filter(b=>b.owner!==victim);
@@ -2228,7 +2246,7 @@ function tryCqcRespawn(victim){
  const options={blocked:(x,y)=>blocked(x,y,12),
   enemies:alive.filter(o=>!friendly(victim,o.i)).map(o=>o.t),
   actors:alive.map(o=>o.t),bullets:state.bullets,
-  lineOfSight:hasLineOfSight,recentDeaths:state.recentDeaths||[]};
+  lineOfSight:hasLineOfSight,recentDeaths:spawnDeathHistory()};
  let site=null;
  if(state.forwardBays&&mazeGrid){
   const home=state.forwardBays.bays[teamOf(victim)];

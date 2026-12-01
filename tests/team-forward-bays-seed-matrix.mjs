@@ -46,11 +46,14 @@ function install(){
       recovery={done,steps:done?d[at]:null,wall:done?blocked(t.x,t.y,12):null};
      }
     }else if(kind==='teams'||kind==='coop'){
+     const victim=state.tanks[1];rememberSpawnDeath(victim);
+     if(spawnDeathHistory().length!==1)throw Error('recent death not retained');
      respawn(1);
      const t=state.tanks[1],bay=bays[teamOf(1)];
      const d=window.SectorForwardBays.routeDistances(mazeGrid.open,bay.cellIndex);
      const at=Math.floor(t.y/mazeGrid.cell)*mazeGrid.cols+Math.floor(t.x/mazeGrid.cell);
-     recovery={done:true,steps:d[at],wall:blocked(t.x,t.y,12)};
+     recovery={done:true,steps:d[at],wall:blocked(t.x,t.y,12),enemyClearance:Math.min(...state.tanks.filter((_,i)=>i!==1&&state.lives[i]>0&&!friendly(1,i)).map(a=>Math.hypot(a.x-t.x,a.y-t.y)))};
+     state.elapsedSeconds=12;if(spawnDeathHistory().length!==0)throw Error('recent death history did not expire');
     }
     result={seed,mapSize,kind,bays:bays.length,actors,near,garages,recovery,ctf:!!state.ctf};
    }finally{state=oldState;mode=oldMode;setArena(0,oldState.mazeSeed,oldState.config.mapSize);}
@@ -99,7 +102,7 @@ try{
      stats.minActorDistance=Math.min(stats.minActorDistance,...x.near.map(p=>p.d));
      if(x.recovery?.done){
       stats.respawnCount++;stats.maxRespawnSteps=Math.max(stats.maxRespawnSteps,x.recovery.steps);
-      if(x.recovery.steps<0||x.recovery.steps>7||x.recovery.wall)issues.push({kind,mapSize,seed,error:'respawn site',recovery:x.recovery});
+      if(x.recovery.steps<0||x.recovery.steps>7||x.recovery.wall||(x.recovery.enemyClearance!==undefined&&x.recovery.enemyClearance<160))issues.push({kind,mapSize,seed,error:'respawn site',recovery:x.recovery});
      }else if(x.recovery)stats.respawnDeferred++;
     }else if(x.garages.length||x.ctf)issues.push({kind,mapSize,seed,error:'FFA/CQC leaked team bases'});
    }
