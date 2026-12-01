@@ -17,7 +17,7 @@ Current pilot .94, tank .73, mech .69; candidate .87/.68/.64 respectively. Prese
 ## B1-GAME-05 — Capture the Flag promotion
 Existing solo exercise uses two Forward Bays, pilot-only carrying, 3 captures, 360 sec, 20 sec dropped flag return, own flag home required; objective-aware AI is loaded at launch and all actors canCarry=true. Existing result is time-limit draw when tied; no overtime requirement established. Currently reward-exempt and labeled experimental. Verify live AI roles, actual captures, fairness, carry/drop/return/boarding, respawn, final score/HUD, rematch, save/Dossier semantics. LAN CTF support is not established by source inspection; decide whether solo-first Beta 1 is acceptable or LAN required. Promote only after acceptance; no arbitrary experimental label if ready.
 
-## FUTURE — Hunter / Blackout (working concept)
+## BETA 2 — Hunter / Blackout (working concept)
 Owner suggested hide-and-seek / flashlight-cone mode. Evaluate three variants: one hunter vs hiding survivors; symmetrical limited-vision combat; infection conversion of eliminated survivors. Start isolated pilot-only prototype with one hunter vs survivors, timed round, cone+wall occlusion, short local ambient radius, no omniscient minimap or enemy indicators, fair spawn separation. Consider hunter advantage, survivor stealth, inactivity incentives, role rotation, bot perception, LAN information exposure and performance. Infection and symmetric mode remain alternative designs, not committed features. No Beta 1 scope expansion until core readiness is resolved.
 
 ## FEEL continuation
@@ -25,3 +25,5 @@ Responsiveness throughout controls, menus, weapon/impact/vehicle actions, enviro
 
 ## Order
 Finish audio/feedback verification and establish seeded baseline; then bases/spawn/vehicle audit and candidate fixes, camera comparison, CTF acceptance and promotion decision. Hunter prototype later unless owner reprioritizes. All work candidate branch; no merge/sign/release.
+
+Owner confirmed Beta 2 as the expansion lane; keep Hunter/Blackout/Infection, broader environmental animation and optional feature expansions there unless explicitly reprioritized. Beta 1 remains focused on readiness, responsiveness and fair existing modes.

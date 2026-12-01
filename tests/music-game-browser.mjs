@@ -49,6 +49,12 @@ try{
  const slider=page.locator('#menu #music-volume');
  assert.equal(await slider.inputValue(),'100');
  const fx=page.locator('#menu #sfx-volume');assert.equal(await fx.inputValue(),'100');await fx.fill('45');await fx.dispatchEvent('change');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).sfxVolume),45);
+ const preview=page.locator('#sfx-preview');assert.equal(await preview.isEnabled(),true);
+ await fx.fill('0');await fx.dispatchEvent('change');assert.equal(await preview.isDisabled(),true);
+ await fx.fill('45');await fx.dispatchEvent('change');assert.equal(await preview.isEnabled(),true);
+ await page.locator('#pref-sound').uncheck();assert.equal(await preview.isDisabled(),true);
+ await page.locator('#pref-sound').check();assert.equal(await preview.isEnabled(),true);
+ await preview.click();
  await slider.fill('35');await slider.dispatchEvent('change');
  await playing('prep');await page.waitForFunction(()=>musicMedia.at(-1)?.volume===.35);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).musicVolume),35);
