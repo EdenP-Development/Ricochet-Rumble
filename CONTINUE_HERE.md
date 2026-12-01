@@ -1,5 +1,8 @@
 # Sector Rebound — CONTINUE HERE
 
+> **2026-12-01 SR-FEEL-02 interaction cues:** SFX preview fab776e [CI 46660539778](https://github.com/EdenP-Development/Ricochet-Rumble/actions/runs/46660539778) PASS. Candidate e90fdad2e4d8cca9f02e707fbd6b242688a8be2b adds distinct rising board and descending exit synth cues on successful seat-zero interactions, 160ms per-cue throttle, existing SFX gain/mute, mirrored runtime, direct cue tests. CI pending; LAN guest parity and physical audibility remain pending, no network protocol or gameplay rule changes. Next verify CI then seeded team spawn and vehicle balance audit; preserve audio asset/native verification and CTF/camera roadmap. No approved music, merge, signing or release.
+
+
 > **2026-12-01 SR-FEEL-01 SFX preview / Beta 2:** Owner confirmed expansion work for Beta 2. Candidate fab776e89258773149d53734e5be529cb836ac61 adds TEST SOUND FX button using existing tank-shot synthesis at selected gain, mute/zero disablement, 350ms repeat gate, mirrored web/Android HTML/game and browser control fixtures. Beta 2 Hunter/Blackout/Infection roadmap explicitly preserved. Exact-head CI pending; physical speaker audibility and calibration still pending. Next verify preview and test actual native playback; seeded team spawn/vehicle balance audit and camera/CTF acceptance remain Beta 1 priorities. No gain increase, gameplay physics, real soundtrack assets, signing, merge or publication.
 
 
