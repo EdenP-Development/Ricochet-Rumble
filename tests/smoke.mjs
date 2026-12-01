@@ -143,8 +143,8 @@ assert.equal(node('player1-label').textContent,startingSide===0?'CORAL · ENEMIE
  }
 
 // COMBAT A1: player and AI pilots obey the same real turn cap both when
-// walking and when independently aiming. Existing vehicle turn rates are
-// intentionally unchanged. Restore all mutated state after each fixture.
+// walking and when independently aiming. SR-B1-P02 revises angular caps only.
+// Restore all mutated state after each fixture.
 {
  const api=win.__test,units=st().tanks,hum=units[0],bot=units[1];
  const saved=[{...hum},{...bot}],dt=1/60;
@@ -158,16 +158,16 @@ assert.equal(node('player1-label').textContent,startingSide===0?'CORAL · ENEMIE
  try{
   for(const aimed of [false,true]){
    const human=turn(hum,0,false,true,aimed),ai=turn(bot,1,true,true,aimed);
-   assert.ok(Math.abs(human-7.02*dt)<1e-9,'human pilot cap 6.5 rad/s');
-   assert.ok(Math.abs(ai-7.02*dt)<1e-9,'AI pilot cap 6.5 rad/s');
+   assert.ok(Math.abs(human-7.02*dt)<1e-9,'human pilot cap 7.02 rad/s');
+   assert.ok(Math.abs(ai-7.02*dt)<1e-9,'AI pilot cap 7.02 rad/s');
    assert.ok(Math.abs(human-ai)<1e-9,'pilot turn parity across human and AI inputs');
    const tankHuman=turn(hum,0,false,false,aimed),tankBot=turn(bot,1,true,false,aimed);
-   const expectedVehicle=(aimed?4.2:12)*dt;
-   assert.ok(Math.abs(tankHuman-expectedVehicle)<1e-9,'solo tank turn rate preserved');
-   assert.ok(Math.abs(tankBot-expectedVehicle)<1e-9,'bot tank turn rate preserved');
+   const expectedVehicle=(aimed?4.62:13.2)*dt;
+   assert.ok(Math.abs(tankHuman-expectedVehicle)<1e-9,'solo tank uses revised angular cap');
+   assert.ok(Math.abs(tankBot-expectedVehicle)<1e-9,'bot tank uses revised angular cap');
   }
  }finally{Object.assign(hum,saved[0]);Object.assign(bot,saved[1]);}
- console.log('PASS combat A1: human/AI pilot movement+aim cap equal, vehicle rates unchanged');
+ console.log('PASS combat A1: human/AI pilot movement+aim cap equal, revised vehicle caps verified');
 }
 const shooter=st().tanks[0];shooter.shield=0;
 assert.equal(win.__test.shoot(0),true);assert.equal(win.__test.shoot(0),true);assert.equal(win.__test.shoot(0),false,'shell cap');
