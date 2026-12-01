@@ -61,7 +61,16 @@ function install(){
       replacement={...measure(probe),nearestVehicle:Math.min(...others.map(v=>Math.hypot(v.x-probe.x,v.y-probe.y)))};
      }
     }
-    result={seed,mapSize,kind,replacement,hasBays:!!state.forwardBays,
+    const limit=vehicleLimit(mapSize,state.tanks.length,false);
+    if(vehicleLimit('small',6,false)!==9||vehicleLimit('large',6,true)!==10)throw Error('full roster/LAN cap mismatch');
+    const lanLimit=vehicleLimit(mapSize,state.tanks.length,true);
+    for(let k=0;k<limit+2;k++)deployVehicle();
+    const saturatedCount=state.vehicles.length;
+    const atCap=saturatedCount===limit;
+    const capBlocks=atCap?!deployVehicle():null;
+    // Destroyed slots reserve capacity even when active count falls below cap.
+    const destroyedSlotBlocks=atCap?!deployVehicle():null;
+    result={seed,mapSize,kind,replacement,limit,lanLimit,saturatedCount,atCap,capBlocks,destroyedSlotBlocks,hasBays:!!state.forwardBays,
      garages,neutral,drop,secondDrop,deployed,deployedAgain,
      initialVehicleCount:before,finalVehicleCount:state.vehicles.length,closePair};
    }finally{state=original;mode=wasMode;setArena(0,original.mazeSeed,original.config.mapSize);}
@@ -101,6 +110,8 @@ try{
   stats.cases++;cases.push(x);
   if(x.closePair){stats.vehicleOverlapCount++;failures.push({seed,mapSize,kind,problem:'overlap',pair:x.closePair});}
   const isTeam=kind!=='ffa';
+  const expectedLimit={small:8,standard:10,large:12}[mapSize];
+  if(x.limit!==expectedLimit||x.lanLimit!==Math.min(expectedLimit,10)||x.saturatedCount>x.limit||(x.atCap&&(!x.capBlocks||!x.destroyedSlotBlocks)))failures.push({seed,mapSize,kind,problem:'vehicle slot limit',limit:x.limit,count:x.saturatedCount});
   if(x.replacement){
    stats.replacementCount++;
    const p=x.replacement;

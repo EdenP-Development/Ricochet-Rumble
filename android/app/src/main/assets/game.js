@@ -592,7 +592,13 @@ const gameNames=['CYAN','CORAL','GOLD','VIOLET','MINT','PINK'];
 const MAP_SIZES={small:{cols:9,rows:6,cell:132},standard:{cols:13,rows:9,cell:132},large:{cols:18,rows:12,cell:132}};
 const ARENAS=[{name:'FIELDGRID',maze:MAP_SIZES.standard}];
 const VEHICLE_TYPES={tank:{name:'TANK',armor:3,speed:1,fireCooldown:.36,projectileSpeed:415,bulletCap:4},mech:{name:'MECH',armor:4,speed:.76,fireCooldown:.62,projectileSpeed:355,bulletCap:3}};
-const MAX_VEHICLES=10;
+const MAX_LAN_VEHICLES=10;
+const VEHICLE_MAP_LIMITS=Object.freeze({small:8,standard:10,large:12});
+function vehicleLimit(mapSize,participants,networked=false){
+ const base=Object.hasOwn(VEHICLE_MAP_LIMITS,mapSize)?VEHICLE_MAP_LIMITS[mapSize]:10;
+ const slots=Math.max(base,Math.min(6,Math.max(1,participants))+3);
+ return networked?Math.min(MAX_LAN_VEHICLES,slots):slots;
+}
 const PICKUPS={rapid:{label:'R',name:'RAPID FIRE',color:'#ffd46d',duration:7},turbo:{label:'»',name:'TURBO',color:'#76efaf',duration:6},guard:{label:'B',name:'BARRIER',color:'#b59aff',duration:4},overcharge:{label:'C',name:'CAPACITOR',color:'#7bdbff',duration:6},repair:{label:'H',name:'FIELD REPAIR',color:'#f6ba8b',duration:0}};
 const pickupSpots=[[480,300],[195,300],[765,300],[372,300],[587,300],[390,90],[570,510],[395,520],[560,90]];
 const canvas=document.getElementById('arena'),ctx=canvas.getContext('2d');
@@ -770,7 +776,8 @@ function teamNeutralVehicleSite(vehicles,actors,bays,seed,ordinal=0,actorClearan
 }
 function deployVehicle(forceType=null){if(!isPilotMatch()||isCqcMatch()||state.winner>=0)return false;
  const available=state.vehicles.filter(v=>v.armor>0).length;
- if(available>=MAX_VEHICLES||state.vehicles.length>=MAX_VEHICLES)return false;
+ const limit=vehicleLimit(state.config.mapSize,state.tanks.length,mode==='host'||mode==='guest');
+ if(available>=limit||state.vehicles.length>=limit)return false;
  const rng=mazeRandom(deploymentSeed(state.mazeSeed,state.dropIndex++));
  const type=forceType|| (rng()<.32?'mech':'tank');
  if(state.forwardBays){
@@ -3365,7 +3372,7 @@ function validRemoteSnapshot(s){
     s.lanSeries.wins[s.scored.result.winningSide]===undefined&&s.scored.result.winningSide!==null)return false;
  }else if(s.lanSeries!==undefined&&s.lanSeries!==null)return false;
  if(!Array.isArray(s.kos)||s.kos.length!==n||!s.kos.every(v=>Number.isInteger(v)&&v>=0))return false;
- if(!Array.isArray(s.bullets)||s.bullets.length>128||!Array.isArray(s.vehicles)||s.vehicles.length>10
+ if(!Array.isArray(s.bullets)||s.bullets.length>128||!Array.isArray(s.vehicles)||s.vehicles.length>MAX_LAN_VEHICLES
     ||!Array.isArray(s.pickups)||s.pickups.length>8||!Array.isArray(s.fxEvents)||s.fxEvents.length>12)return false;
  const point=t=>t&&typeof t==='object'&&Number.isFinite(t.x)&&Number.isFinite(t.y);
  if(!s.tanks.every(t=>point(t)&&Number.isFinite(t.a)))return false;

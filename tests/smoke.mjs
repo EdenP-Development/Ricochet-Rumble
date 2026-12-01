@@ -222,7 +222,7 @@ console.log('PASS Foundation audit: 300 seeded maze connectivity/reciprocity, pe
 // Timed mid-match deployments are host-authoritative and never overlap an active actor.
 click('solo');const beforeDrop=st().vehicles.length;st().vehicleDropTimer=1/120;
 win.__test.step(1/60);assert.ok(st().vehicles.length>=beforeDrop,'deployment not destructive');
-assert.ok(st().vehicles.length<=10,'vehicle limit');
+assert.ok(st().vehicles.length<={small:8,standard:10,large:12}[st().config.mapSize],'vehicle limit');
 if(st().vehicles.length>beforeDrop){assert.ok(st().vehicleBeacon?.ttl>0);const spawned=st().vehicles.at(-1);assert.ok(!win.__test.blocked(spawned.x,spawned.y,28));assert.ok(st().event.includes('DEPLOYED'));assert.ok(['tank','mech'].includes(spawned.type));}
 assert.equal(st().config.mapSize,'large');
 // A mech is a discoverable vehicle, not a mode. It handles armor, firing and ejection differently.
@@ -236,7 +236,7 @@ assert.equal(playerMech.onFoot,true,'mech breaks and ejects pilot');assert.equal
 
 // Reset maze state to coherent config after above generated states.
 click('solo');const stress=st();stress.tanks[0].shield=500;stress.lives.fill(20);
-for(let n=0;n<1500;n++){win.__test.step(1/60);if(n%150===0){assert.ok(stress.bullets.length<=stress.tanks.length*(stress.config.bulletCap+2));for(const v of stress.vehicles)assert.ok(v.armor>=0&&v.armor<=(v.type==='mech'?4:3));assert.ok(stress.vehicles.length<=10);}}
+for(let n=0;n<1500;n++){win.__test.step(1/60);if(n%150===0){assert.ok(stress.bullets.length<=stress.tanks.length*(stress.config.bulletCap+2));for(const v of stress.vehicles)assert.ok(v.armor>=0&&v.armor<=(v.type==='mech'?4:3));assert.ok(stress.vehicles.length<={small:8,standard:10,large:12}[stress.config.mapSize]);}}
 // LAN sync uses unified pilot rules; remote interaction goes to authoritative host.
 click('host');assert.equal(hostCalled,true);
 assert.equal(st().config.pilotMode,true);assert.equal(st().tanks[0].onFoot,false);assert.equal(st().tanks[1].onFoot,false);
