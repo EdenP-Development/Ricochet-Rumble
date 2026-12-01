@@ -4,10 +4,18 @@ export function createMusicPolicy(manifest) {
   let context = 'startup', track = null, generation = 0, foreground = false,
       unlocked = false, paused = false, volume = 1, disposed = false;
   const last = new Map();
+  const failed = new Set();
+  const seen = new Set();
+  const entries = (Array.isArray(manifest) ? manifest : []).filter(t => {
+    if (!t || typeof t.id !== 'string' || !t.id.trim() || seen.has(t.id) ||
+        !['menu','prep','combat'].includes(t.group) || t.approved !== true ||
+        typeof t.src !== 'string' || !t.src.trim()) return false;
+    seen.add(t.id); return true;
+  }).map(t => ({id:t.id,group:t.group,src:t.src}));
   const groups = {home:'menu',help:'menu',dossier:'menu',hangar:'prep',setup:'prep',lobby:'prep',match:'combat',spectator:'combat'};
   function reconcile() {
     const group = groups[context];
-    const available = group ? manifest.filter(t => t.group === group && t.approved === true && t.src) : [];
+    const available = group ? entries.filter(t => t.group === group && !failed.has(t.id)) : [];
     const eligible = !disposed && foreground && unlocked && volume > 0 && available.length > 0;
     if (!eligible) {
       if (!track) return [];
@@ -35,9 +43,11 @@ export function createMusicPolicy(manifest) {
       if (disposed) return [];
       switch(event.type) {
         case 'context':
-          if (context !== event.value) { if (groups[context] !== groups[event.value]) paused=false; context=event.value; }
+          if (context !== event.value) { if (groups[context] !== groups[event.value]) { paused=false; failed.clear(); } context=event.value; }
           break;
-        case 'foreground': foreground=event.value===true; break;
+        case 'foreground':
+          if (!foreground && event.value===true) failed.clear();
+          foreground=event.value===true; break;
         case 'unlock': unlocked=true; break;
         case 'pause': paused=event.value===true; break;
         case 'volume':
@@ -47,8 +57,12 @@ export function createMusicPolicy(manifest) {
         case 'ended':
         case 'error':
           if (!track || event.generation!==generation) return [];
+          if(event.type==='error') {
+            failed.add(track.id); track=null;
+            const effects=reconcile();
+            return effects.length ? effects : [{type:'stop',generation:++generation}];
+          }
           track=null;
-          if(event.type==='error') return [{type:'stop',generation:++generation}];
           break;
         case 'dispose': disposed=true; break;
         default: return [];
