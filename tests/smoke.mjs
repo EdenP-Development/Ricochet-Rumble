@@ -880,6 +880,8 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
  assert.equal(win.__test.audioCue('victory'),true,'win receives a short synth motif');
  assert.ok(tones.length>=7,'victory cue adds two extra voices to the short stinger');
  assert.equal(win.__test.audioCue('does-not-exist'),false);
+ assert.equal(win.__test.audioCue('board'),true);assert.equal(win.__test.audioCue('board'),false,'boarding cue throttled');
+ assert.equal(win.__test.audioCue('exit'),true);assert.equal(win.__test.audioCue('exit'),false,'exit cue throttled');
  const api=win.__test,oldPrefs=savedStorage.get('rr-options-v06');
  const setVolume=(v)=>{const p=JSON.parse(oldPrefs||'{"settings":{},"comfort":{}}');p.comfort.sound=true;p.sfxVolume=v;savedStorage.set('rr-options-v06',JSON.stringify(p));api.loadPrefs();};
  setVolume(100);assert.equal(api.audioCue('tank-shot'),true);const full=peaks.at(-1);assert.equal(full,.035);
