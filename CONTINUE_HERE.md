@@ -1,5 +1,8 @@
 # Sector Rebound — CONTINUE HERE
 
+> **2026-12-01 SR-FEEL-01 SFX preview / Beta 2:** Owner confirmed expansion work for Beta 2. Candidate fab776e89258773149d53734e5be529cb836ac61 adds TEST SOUND FX button using existing tank-shot synthesis at selected gain, mute/zero disablement, 350ms repeat gate, mirrored web/Android HTML/game and browser control fixtures. Beta 2 Hunter/Blackout/Infection roadmap explicitly preserved. Exact-head CI pending; physical speaker audibility and calibration still pending. Next verify preview and test actual native playback; seeded team spawn/vehicle balance audit and camera/CTF acceptance remain Beta 1 priorities. No gain increase, gameplay physics, real soundtrack assets, signing, merge or publication.
+
+
 > **2026-12-01 owner gameplay expansion review:** Candidate 0e614b4cb117f9cbca6a8152d8ca47b0dc10e268 adds docs/BETA1_GAMEPLAY_READINESS.md. Source audit confirms normal team/coop/TDM already use Forward Bays; separate exercise is QA. CTF solo objective-aware AI and 3 captures/360 sec exist but reward/experimental labels and LAN readiness need review. Scored respawn safety is stronger than Survival (unsafe starting fallback); vehicle cap 10, initial/drop/replacement separations inconsistent. Owner requests balanced spread, cap, another camera pullback and living/responsive feedback. Candidate camera .87/.68/.64 and map caps 8/10/12 proposed, not implemented/approved. Hunter/Blackout/Infection future concept preserved. Next continue audio/feedback verification, then seeded gameplay balance audit and isolated fixes, camera comparison, CTF readiness decision. No runtime changes, merge/sign/release in this checkpoint.
 
 
