@@ -33,6 +33,7 @@ jobs:
           npm install --no-save --ignore-scripts --no-audit playwright-core@1.56.1
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node tests/music-browser.mjs
+          node tests/music-game-browser.mjs
           node tests/sr-b1-p01-event-hud.mjs
           node tests/sr-b1-p01-ctf-event.mjs
       - uses: actions/upload-artifact@v4
