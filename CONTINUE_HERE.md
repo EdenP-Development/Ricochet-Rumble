@@ -1,5 +1,8 @@
 # Sector Rebound — CONTINUE HERE
 
+> **2026-11-30 SR-A04 live navigation QA:** Exact integration 4182319 [CI 46573344837](https://github.com/EdenP-Development/Ricochet-Rumble/actions/runs/46573344837) PASS. Added actual game browser fixture 463040d and CI inclusion 47990bd, [run 46574795200](https://github.com/EdenP-Development/Ricochet-Rumble/actions/runs/46574795200) pending at observation. Fixture injects temporary silent PCM in memory, checks Dossier/Home/Hangar/Quick Play/pause/resume and persisted mute; no production assets. Native inspection confirms file origin, blocked network loads, Activity pause/resume, focus loss and skippable overlay; next implement explicit native readiness gate including overlay completion and Activity/window focus, with no security relaxation or gameplay auto-resume. Android recorded playback still disabled; no real tracks, merge, signing or publication.
+
+
 > **2026-11-30 SR-A04 dormant live integration:** A03 bd8bce3 [CI 46572299819](https://github.com/EdenP-Development/Ricochet-Rumble/actions/runs/46572299819) PASS including real Chromium silent PCM and offline manifest. Draft #191 candidate 4182319c5416acb3cf792ad5759a3ad87f633b78 adds game-state bridge, atomic policy snapshots, deterministic classic-script bundler and mirrored game/HTML/runtime. Exact web/Android blob parity checked; empty manifest preserves procedural music; native recorded playback explicitly disabled pending startup/focus/lifecycle integration. A04 exact-head CI not verified yet. Hub reference e3fe295. Next verify A04 CI, live-game synthetic fixture and real native hooks; then asset digest validation, independent volume preference and first original track FIELDGRID. No approved assets, Android activation, signing, merge or publication.
 
 
