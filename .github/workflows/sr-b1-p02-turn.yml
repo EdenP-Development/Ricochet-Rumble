@@ -1,0 +1,39 @@
+name: SR-B1-P02 angular response regression
+on:
+  push:
+    branches: [polish/sr-b1-p02-turn-response-2026-11-30]
+    paths: ['.github/workflows/sr-b1-p02-turn.yml']
+permissions:
+  contents: read
+jobs:
+  turn:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: |
+          set -euo pipefail
+          cmp web/game.js android/app/src/main/assets/game.js
+          node --check web/game.js
+          node tests/smoke.mjs
+          node tests/scored-match-kernel.mjs
+          node tests/save-backup.mjs
+          node tests/dossier.mjs
+          node tests/lan-room-state-d3-a0.mjs
+          npm install --no-save --ignore-scripts --no-audit playwright-core@1.56.1
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node tests/sr-b1-p01-event-hud.mjs
+          node tests/sr-b1-p01-ctf-event.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SR-B1-P02-regression-evidence
+          path: |
+            qa-results/
+            qa-screens/
+          if-no-files-found: warn
