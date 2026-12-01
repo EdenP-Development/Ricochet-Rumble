@@ -4311,3 +4311,9 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 @media(prefers-reduced-motion:reduce){.solo-watch-bar{transition:none;animation:none}}
 
 
+
+/* SR-B1-P01: reserve a distinct lower-center transient lane, away from top objectives. */
+.combat-event{position:absolute;z-index:3;left:50%;bottom:max(12px,calc(env(safe-area-inset-bottom,0px) + 12px));transform:translateX(-50%);max-width:42%;width:max-content;padding:5px 9px;border-left:3px solid #e5be7b;background:#081d29e8;color:#f8eacb;font:800 clamp(10px,1.8dvh,14px)/1.25 system-ui,sans-serif;text-align:center;overflow-wrap:anywhere;pointer-events:none}
+.combat-event.secondary{border-color:#738d9b;color:#aac5d0}
+.combat-event.hidden{display:none}
+.game-screen:has(#solo-watch-bar:not(.hidden)) .combat-event,.game-screen:has(#spectator-status:not(.hidden)) .combat-event{display:none}

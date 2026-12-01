@@ -1398,7 +1398,7 @@ function refreshHUD(){refreshHudModeChip();refreshHudScoreAccents();const me=mod
   isScoredMatch()?'LEADER':
   mode==='host'&&state.config?.lanHostSolo===true?
    state.config.teamMode==='coop'?'ENEMY BOTS':
-   isTeams?(mySide===1?'CYAN · ENEMIES':'CORAL · ENEMIES'):'ENEMIES LEFT':
+   isTeams?(mySide===1?'CYAN · ENEMIES':'CORAL · ENEMIES'):(botLives===1?'ENEMY LEFT':'ENEMIES LEFT'):
   mode==='solo'&&isTeams?(mySide===1?'CYAN · ENEMIES':'CORAL · ENEMIES'):
   mode==='solo'?'ENEMIES':state.config?.teamMode==='coop'?'BOTS':mode==='guest'?'HOST':'RIVAL';
  if(mode==='solo'||(mode==='host'&&state.config?.lanHostSolo===true&&!tdm)||
@@ -1416,6 +1416,14 @@ function refreshHUD(){refreshHudModeChip();refreshHudScoreAccents();const me=mod
     'ON FOOT · GRAB '+enemyName+' FLAG · '+homeName+' '+(ourHome?'HOME':'MISSING')+
     ' · '+enemyName+' '+(window.SectorFlags.flagHome(enemy)?'HOME':enemy.carrier!==null?'CARRIED':'DROPPED'));
   }
+ }
+ const eventBanner=document.getElementById('combat-event');
+ if(eventBanner){
+  const active=state.eventTimer>0&&state.winner<0&&mode!=='idle';
+  const msg=active?String(state.event||'').toUpperCase():'';
+  eventBanner.classList.toggle('hidden',!msg);
+  eventBanner.classList.toggle('secondary',/^BOT \d+ LOSES A LIFE/.test(msg));
+  if(eventBanner.textContent!==msg)eventBanner.textContent=msg;
  }
  const fireHint=document.getElementById('fire-mode');if(fireHint)fireHint.textContent=comfort.autoFire?'AUTO ON':comfort.releaseFire&&['solo','host','guest'].includes(mode)?'AIM · RELEASE':'HOLD TO FIRE';
  const clock=document.getElementById('score-clock'),life=document.querySelector('.scorestrip .hud-life');
@@ -3203,17 +3211,6 @@ for(const bump of bumpers){const glow=2.8*Math.sin(visualClock*4);c.beginPath();
   c.beginPath();c.arc(t.x,t.y,37,0,Math.PI*2);c.fillStyle=combatColor(i);c.fill();
  }
  c.strokeStyle='#ffffff';c.lineWidth=9;c.strokeRect(camera.x,camera.y,viewW,viewH);c.restore();}
- if(state.eventTimer>0&&state.winner<0){
-   // Events belong to the world and should not interrupt center-screen combat.
-   // Enemy life losses are secondary information, not a blocking announcement.
-   const msg=String(state.event||'').toUpperCase();const text=msg.length>38?msg.slice(0,35)+'…':msg;
-   const secondary=/^BOT \d+ LOSES A LIFE/.test(msg);
-   const width=Math.min(400,Math.max(158,text.length*8.4+34));
-   c.fillStyle='#081d29e0';c.fillRect(15,56,width,30);
-   c.fillStyle=secondary?'#738d9b':'#e5be7b';c.fillRect(15,56,3,30);
-   c.fillStyle=secondary?'#aac5d0':'#f8eacb';c.font='800 15px system-ui';c.textAlign='left';
-   c.fillText(text,27,76);
- }
  // End-of-round report is a responsive DOM overlay with real touch targets.
  if(paused&&mode==='host'&&!connected){c.fillStyle='#071b26b5';c.fillRect(0,0,W,H);c.fillStyle='#d4f0f2';c.font='bold 28px system-ui';c.textAlign='center';c.fillText('WAITING FOR PLAYER TWO',W/2,H/2)}
  if(damagePulse>0){c.strokeStyle='#ff766d';c.globalAlpha=Math.min(.65,damagePulse);c.lineWidth=12+damagePulse*24;c.strokeRect(7,7,W-14,H-14);c.globalAlpha=1}
