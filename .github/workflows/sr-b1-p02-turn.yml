@@ -19,6 +19,7 @@ jobs:
           set -euo pipefail
           cmp web/game.js android/app/src/main/assets/game.js
           node --check web/game.js
+          node tests/music-policy.mjs
           node tests/smoke.mjs
           node tests/scored-match-kernel.mjs
           node tests/save-backup.mjs
