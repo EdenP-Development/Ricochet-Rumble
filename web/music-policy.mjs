@@ -34,7 +34,9 @@ export function createMusicPolicy(manifest) {
     dispatch(event) {
       if (disposed) return [];
       switch(event.type) {
-        case 'context': context=event.value; paused=false; break;
+        case 'context':
+          if (context !== event.value) { if (groups[context] !== groups[event.value]) paused=false; context=event.value; }
+          break;
         case 'foreground': foreground=event.value===true; break;
         case 'unlock': unlocked=true; break;
         case 'pause': paused=event.value===true; break;
