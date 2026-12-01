@@ -7,7 +7,7 @@ permissions:
 jobs:
   turn:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +48,12 @@ jobs:
           node tests/m2-camera-widen-qa.mjs
           node tests/team-forward-bays-seed-matrix.mjs
           VEHICLE_BALANCE_ENFORCE=1 node tests/team-vehicle-route-qa.mjs
+          node tests/ctf-rules.mjs
+          node tests/ctf-objective-ai.mjs
+          node tests/ctf-objective-bots-live-qa.mjs
+          node tests/ctf-natural-match-qa.mjs
+          node tests/ctf-multiseed-reliability.mjs
+          node tests/ctf-contested-human-attack.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

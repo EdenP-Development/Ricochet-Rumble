@@ -91,7 +91,7 @@ window.__ctfNaturalQA={
 })();`;
 const instrumented=source.replace(ending,hook);
 const allowed=new Set(['index.html','style.css','game.js','ctf-rules.js','ctf-ai.js',
- 'forward-bays.js','daily-sector.js','dossier.js','save-backup.js','scored-match.js']);
+ 'forward-bays.js','daily-sector.js','dossier.js','save-backup.js','scored-match.js','music-runtime.js','lan-room.js','lan-series.js']);
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
  if(!allowed.has(name)){res.writeHead(404);res.end();return;}

@@ -22,7 +22,7 @@ const hook=
  +"finally{state=old;mode=wasMode;paused=wasPause;setArena(old.arenaId,old.mazeSeed,old.config.mapSize);botBrains.clear();}"
  +"return {count,frames,failures:failures.slice(0,12)};}};\n})();";
 const instrumented=source.replace(ending,hook);
-const allowed=new Set(['index.html','style.css','game.js','ctf-rules.js','ctf-ai.js','forward-bays.js','daily-sector.js','dossier.js','save-backup.js','scored-match.js']);
+const allowed=new Set(['index.html','style.css','game.js','ctf-rules.js','ctf-ai.js','forward-bays.js','daily-sector.js','dossier.js','save-backup.js','scored-match.js','music-runtime.js','lan-room.js','lan-series.js']);
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
  if(!allowed.has(name)){res.writeHead(404);res.end();return;}
