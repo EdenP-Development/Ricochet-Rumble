@@ -55,7 +55,21 @@ function install(){
      recovery={done:true,steps:d[at],wall:blocked(t.x,t.y,12),enemyClearance:Math.min(...state.tanks.filter((_,i)=>i!==1&&state.lives[i]>0&&!friendly(1,i)).map(a=>Math.hypot(a.x-t.x,a.y-t.y)))};
      state.elapsedSeconds=12;if(spawnDeathHistory().length!==0)throw Error('recent death history did not expire');
     }
-    result={seed,mapSize,kind,bays:bays.length,actors,near,garages,recovery,ctf:!!state.ctf};
+    let contested=null;
+    if(kind==='scored_tdm'||kind==='ctf'){
+     // Deliberately occupy every candidate with synthetic projectile positions.
+     // This is a fault injection, not a naturally played match.
+     const victim=1,t=state.tanks[victim],lives=state.lives[victim];
+     state.lives[victim]=0;t.onFoot=true;t.vehicleId=null;
+     const before={x:t.x,y:t.y,respawns:state.respawns[victim]};
+     state.bullets=mazeGrid.open.map((_,n)=>({x:(n%mazeGrid.cols+.5)*mazeGrid.cell,y:(Math.floor(n/mazeGrid.cols)+.5)*mazeGrid.cell}));
+     const deferred=!tryCqcRespawn(victim);
+     const unchanged=t.x===before.x&&t.y===before.y&&state.lives[victim]===0&&state.respawns[victim]===before.respawns;
+     state.bullets=[];
+     const resumed=tryCqcRespawn(victim);
+     contested={deferred,unchanged,resumed,shield:t.shield,lives:state.lives[victim]};
+    }
+    result={seed,mapSize,kind,bays:bays.length,actors,near,garages,recovery,contested,ctf:!!state.ctf};
    }finally{state=oldState;mode=oldMode;setArena(0,oldState.mazeSeed,oldState.config.mapSize);}
    return result;
   }
@@ -75,7 +89,7 @@ await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,
  args:['--no-sandbox','--disable-dev-shm-usage']});
 const errors=[],issues=[],stats={cases:0,perMode:{},baseCases:0,garageCount:0,respawnCount:0,
- respawnDeferred:0,minActorDistance:Infinity,maxBaySteps:0,maxRespawnSteps:0};
+ respawnDeferred:0,contestedCases:0,contestedRecovered:0,minActorDistance:Infinity,maxBaySteps:0,maxRespawnSteps:0};
 try{
  const page=await browser.newPage({viewport:{width:740,height:360}});
  page.on('pageerror',e=>errors.push(e.message));
@@ -89,6 +103,12 @@ try{
    for(let seed=1;seed<=12;seed++){
     const x=await page.evaluate(v=>window.__teamSpawnQA.sample(v.seed,v.mapSize,v.kind),{kind,mapSize,seed});
     stats.cases++;stats.perMode[kind]=(stats.perMode[kind]||0)+1;
+    if(x.contested){
+     stats.contestedCases++;
+     if(x.contested.resumed)stats.contestedRecovered++;
+     if(!x.contested.deferred||!x.contested.unchanged||!x.contested.resumed||x.contested.shield!==1.65||x.contested.lives!==1)
+      issues.push({kind,mapSize,seed,error:'contested scored recovery',contested:x.contested});
+    }
     const expected=kind!=='ffa'&&kind!=='cqc';
     if((x.bays===2)!==expected)issues.push({kind,mapSize,seed,error:'base presence'});
     if(expected){
@@ -112,6 +132,7 @@ try{
  console.log('TEAM_FORWARD_BAYS_SEED_MATRIX '+JSON.stringify(stats));
  assert.deepEqual(issues.slice(0,10),[],'team spawn/vehicle garage/respawn errors');
  assert.equal(stats.cases,216);
+ assert.equal(stats.contestedCases,72);
  console.log('TEAM_FORWARD_BAYS_SEED_MATRIX_PASS');
 }finally{
  await browser.close();
