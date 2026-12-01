@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {chromium} from 'playwright-core';
+const samples=8000*30,wav=Buffer.alloc(44+samples*2);
+wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);
+wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);
+wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);
+wav.write('data',36);wav.writeUInt32LE(samples*2,40);
+const hash=createHash('sha256').update(wav).digest('hex');
+const manifest=[['sr.menu.fieldgrid','menu'],['sr.prep.rearm-reload','prep'],['sr.combat.crossfire','combat']].map(([id,group])=>({id,group,approved:true,src:'assets/music/'+group+'.wav',sha256:hash}));
+const files=new Map();
+for(const name of ['index.html','style.css','game.js','music-runtime.js','save-backup.js','dossier.js','scored-match.js','forward-bays.js','lan-series.js','lan-room.js','ctf-rules.js','ctf-ai.js','daily-sector.js']){
+ let content=await readFile(new URL('../web/'+name,import.meta.url),'utf8');
+ if(name==='music-runtime.js'){
+  assert.ok(content.includes('const MUSIC_MANIFEST=Object.freeze([]);'));
+  content=content.replace('const MUSIC_MANIFEST=Object.freeze([]);','const MUSIC_MANIFEST=Object.freeze('+JSON.stringify(manifest)+');');
+ }
+ files.set('/'+name,content);
+}
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,'http://localhost').pathname;
+ if(/^\/assets\/music\/(menu|prep|combat)\.wav$/.test(url)){res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wav.length});return res.end(wav);}
+ const name=url==='/'?'/index.html':url;
+ if(!files.has(name)){res.writeHead(404);return res.end();}
+ res.writeHead(200,{'Content-Type':name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html'});res.end(files.get(name));
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:915,height:412}});
+ const errors=[],external=[];const origin='http://127.0.0.1:'+server.address().port;
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',r=>{if(!r.request().url().startsWith(origin+'/')){external.push(r.request().url());return r.abort();}return r.continue();});
+ await page.addInitScript(()=>{const NativeAudio=window.Audio;window.musicMedia=[];window.Audio=function(...args){const a=new NativeAudio(...args);musicMedia.push(a);return a;};});
+ await page.goto(origin);
+ assert.equal(await page.evaluate(()=>musicMedia.length),0);
+ const click=action=>page.locator('#menu [data-action="'+action+'"]').click();
+ const playing=group=>page.waitForFunction(group=>musicMedia.some(a=>a.src.endsWith('/'+group+'.wav')&&!a.paused&&a.currentTime>.03),group);
+ await click('dossier');await playing('menu');
+ await click('dossier-back');await playing('menu');
+ assert.equal(await page.evaluate(()=>musicMedia.length),1);
+ await click('hangar');await playing('prep');
+ await click('hangar-back');await playing('menu');
+ await click('solo');await playing('combat');
+ await page.locator('#menu-button').click();
+ await page.waitForFunction(()=>musicMedia.at(-1)?.paused);
+ const count=await page.evaluate(()=>musicMedia.length);
+ await click('resume');await playing('combat');
+ assert.equal(await page.evaluate(()=>musicMedia.length),count);
+ await page.locator('#menu-button').click();await click('toggle-music');
+ await page.waitForFunction(()=>musicMedia.every(a=>a.paused&&!a.hasAttribute('src')));
+ await click('resume');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rr-options-v06')).comfort.music),false);
+ await page.reload();await click('dossier');await page.waitForTimeout(250);
+ assert.equal(await page.evaluate(()=>musicMedia.length),0);
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ console.log('SR-A04 real game navigation, media continuity and persisted mute PASS');
+}finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
