@@ -2352,7 +2352,7 @@ console.log('PASS v0.9.37 opt-in Quick Play: 3 scored rotations, mixed-mode shuf
  assert.ok(source.includes("audioCue('deploy')"),'deploy cue is wired on real matches/replays');
  assert.ok(source.includes("audioCue('ui-back')"),'post-match return is audible when enabled');
  assert.ok(source.includes("if(!comfort.sound)return false"),'all UI sounds obey global SOUND FX setting');
- assert.ok(source.includes("if(!musicGesture||!comfort.music||document.hidden)return"),'music off and background gating preserved');
+ assert.ok(source.includes("if(!musicGesture||!comfort.music||musicVolume===0||document.hidden)return"),'music off and background gating preserved');
 }
 console.log('PASS v0.9.46 presentation: interactive pause SFX/music, persistence, accessibility, low-volume menu/deploy cues, no physics change.');
 
