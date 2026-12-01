@@ -21,6 +21,7 @@ jobs:
           node --check web/game.js
           node tests/music-policy.mjs
           node tests/music-player.mjs
+          node tests/music-manifest.mjs
           node tests/smoke.mjs
           node tests/scored-match-kernel.mjs
           node tests/save-backup.mjs
@@ -28,6 +29,7 @@ jobs:
           node tests/lan-room-state-d3-a0.mjs
           npm install --no-save --ignore-scripts --no-audit playwright-core@1.56.1
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node tests/music-browser.mjs
           node tests/sr-b1-p01-event-hud.mjs
           node tests/sr-b1-p01-ctf-event.mjs
       - uses: actions/upload-artifact@v4
