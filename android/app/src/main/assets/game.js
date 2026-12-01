@@ -653,8 +653,8 @@ function queuePilotRelease(){
 // This pass deliberately slows FFA hulls a little, but aims more than it moves:
 // No separate AIM pad now the movement joystick's center-pivot steering is approved.
 // Preserve the slower scored vehicle pace, turn cap and existing shell mechanics.
-const SCORED_FFA_VEHICLE_PACE=Object.freeze({human:166,bot:136,turnRate:2.6});
-const SOLO_PILOT_TURN_RATE=6.5; // owner-approved CQC speed; experimental parity for offline Solo Survival
+const SCORED_FFA_VEHICLE_PACE=Object.freeze({human:166,bot:136,turnRate:2.86});
+const SOLO_PILOT_TURN_RATE=7.02; // SR-B1-P02 +8% shared pilot ceiling; physical acceptance pending
 const CQC_PILOT_HIT_RADIUS=17.5; // modestly forgiving for ALL CQC pilots, not homing
 // Separate local-player visibility and input assist from bot accuracy/damage.
 // 5-degree acquisition, at most 2 degrees per correction, short on-screen range.
@@ -1534,8 +1534,8 @@ function tankMove(t,inp,dt,i){const beforeX=t.x,beforeY=t.y,beforeA=t.a;let mx=c
  const baseVehicleSpeed=tacticalVehicle?(inp.bot?SCORED_FFA_VEHICLE_PACE.bot:SCORED_FFA_VEHICLE_PACE.human):(inp.bot?178:222);
  const speed=(t.onFoot?(inp.bot?194:268):baseVehicleSpeed*vehicleDef(currentVehicle(t)).speed)*(t.powerType==='turbo'&&t.powerTimer>0?1.48:1);
  // Pilot heading is a physical capability, not a player-only movement
- // assist: both human and AI pilots obey the SAME 6.5 rad/s turn ceiling.
- // Keep approved vehicle aim/drive rates and local Solo tank center-pivot
+ // assist: both human and AI pilots obey the SAME 7.02 rad/s turn ceiling.
+ // Keep vehicle movement speeds and local Solo tank center-pivot
  // steering intact; don't change pilot damage, accuracy or movement speed.
  const humanSeat=!inp.bot&&((mode==='solo'&&i===0)||(mode==='host'&&(i===0||i===1)));
  const botAiming=inp.bot===true&&inp.fireAim===true;
@@ -1544,10 +1544,10 @@ function tankMove(t,inp,dt,i){const beforeX=t.x,beforeY=t.y,beforeA=t.a;let mx=c
  if(mag||aimed){const target=aimed?Math.atan2(inp.aimY,inp.aimX):Math.atan2(my,mx),
   diff=Math.atan2(Math.sin(target-t.a),Math.cos(target-t.a)),
   // Input source (human/bot) must never bypass a pilot's turn limit.
-  // Vehicle rates deliberately preserve the existing accepted feel.
+  // Vehicle angular limits are 10% above the prior baseline; movement unchanged.
   turnRate=t.onFoot?SOLO_PILOT_TURN_RATE:
-   aimed?(tacticalVehicle?SCORED_FFA_VEHICLE_PACE.turnRate:4.2):
-   tacticalVehicle?SCORED_FFA_VEHICLE_PACE.turnRate:12,
+   aimed?(tacticalVehicle?SCORED_FFA_VEHICLE_PACE.turnRate:4.62):
+   tacticalVehicle?SCORED_FFA_VEHICLE_PACE.turnRate:13.2,
   maxTurn=dt*turnRate;
   t.a+=clamp(diff,-maxTurn,maxTurn)}
  // Local Solo pilot only: tiny optional heading nudge when already shooting
