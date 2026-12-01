@@ -16,3 +16,6 @@ FIELDGRID Vol I proposed: Fieldgrid (menu, 105 BPM, memorable synth motif); Sect
 
 ## Release boundary
 Review 17A screenshots are observed UI evidence only, not all 20 physical checks. New source requires affected retest. Restricted signing environment, key recovery, signed upgrade, privacy/contact/audience, rights and durable archive remain gates. No merge or publish without owner approval.
+
+## Standalone audio pilot designation — 2026-11-30
+Owner designated Sector Rebound the first standalone game soundtrack reference pilot, distinct from GridMates. Hub [proposed pilot contract](https://github.com/EdenP-Development/Eden-Development-Standards/blob/main/audio/standalone-games/README.md), initial commit 8ec9ab323dc8de6088f4c43434ae2e291f1ff2d3. Record implementation, transition matrix, rights, asset recipe, performance, failures, physical observations and reusable contracts; promote only after evidence and owner approval. In-game pause differs from OS lifecycle pause; local soundtrack independent of LAN. No tracks or runtime implementation yet.
