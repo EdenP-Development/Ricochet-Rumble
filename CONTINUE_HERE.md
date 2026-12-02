@@ -1,5 +1,8 @@
 # Sector Rebound — CONTINUE HERE
 
+> **2026-12-02 B1-MENU-04:** Direct paged menu browser acceptance 3f918ea [CI 46798108249](https://github.com/EdenP-Development/Ricochet-Rumble/actions/runs/46798108249) PASS, including actual staged CTF deploy and five viewport action geometry checks. Candidate d951c329513b78a40892c6818abb768ade1e6a7e adds Chromium CDP touchscreen swipe and strict landscape vertical action visibility checks; exact-head CI pending. Legacy menu still active. Next fix any touch/layout issues, activate paged menu and update affected launch selectors/allowlists, CTF labels/help; verify existing modes and CTF launch/rematch. Portrait vertical clipping and physical Android still pending. No merge/sign/release. Hub sync outstanding.
+
+
 > **2026-12-01 B1-MENU-03 browser acceptance:** Staged interface 80e465c [CI 46780841457](https://github.com/EdenP-Development/Ricochet-Rumble/actions/runs/46780841457) PASS existing regression; not direct new UI verification. Candidate 3f918ead7756275dc0bd93ca8415e96de8498841 adds tests/paged-menu-browser.mjs to active CI, test-only alternate template/model inclusion, 9 synthetic collection items across 3 pages, touch tap, pointer drag, arrows/dots, keyboard, cancellation, 5 viewport screenshots and 44px action geometry checks, real CTF deploy. CI pending. Legacy menu still active. Next inspect exact run failures/metrics, fix CSS/gesture issues; verify real touch swipes and vertical clipping (current fixture only checks horizontal bounds), focus and activation migration. No signing/merge/release. Hub sync outstanding.
 
 
