@@ -166,6 +166,43 @@ function openHangar(fromDossier=false,newUnlocks=[]){
  const back=document.querySelector('.hangar-screen button[data-action="hangar-back"]');
  back?.setAttribute?.('aria-label',hangarReturnToDossier?'Back to Dossier':'Back to main menu');
 }
+const SOLO_MODE_TILES=Object.freeze([
+ {id:'cqc',label:'CQC',title:'CLOSE QUARTERS',detail:'Pilots only · 10 KOs',icon:'cqc',accent:'#e4ad73'},
+ {id:'scored_ffa',label:'FFA',title:'FREE-FOR-ALL',detail:'Vehicle combat · 10 KOs',icon:'ffa',accent:'#7ac9e0'},
+ {id:'scored_tdm',label:'TEAM DM',title:'TEAM DEATHMATCH',detail:'2 teams · 15 KOs',icon:'tdm',accent:'#a5d4b1'},
+ {id:'ctf',label:'CTF',title:'CAPTURE THE FLAG',detail:'Solo · 3 captures · 6 minutes · no Dossier progress',icon:'flag',accent:'#b3c9ec'}
+]);
+function mountPagedModes(screen,items=SOLO_MODE_TILES){
+ const model=window.SectorMenuPages.create(items,4),grid=screen.querySelector('.mode-tile-grid'),dots=screen.querySelector('.mode-page-dots');
+ const prev=screen.querySelector('[data-page-step="-1"]'),next=screen.querySelector('[data-page-step="1"]'),deploy=screen.querySelector('.mode-deploy');
+ let gesture=null,ignoreClickUntil=0;
+ function render(){
+  const s=model.snapshot(),active=items.find(i=>i.id===s.selected);
+  grid.replaceChildren();
+  for(const item of s.items){
+   const b=document.createElement('button');b.type='button';b.className='mode-tile';b.dataset.modeId=item.id;
+   b.setAttribute('aria-label',item.title);b.setAttribute('aria-pressed',String(item.id===s.selected));b.style.setProperty('--mode-accent',item.accent);
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','sr-ui-icon');svg.setAttribute('aria-hidden','true');
+   const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#sr-icon-'+item.icon);svg.append(use);
+   const label=document.createElement('strong');label.textContent=item.label;b.append(svg,label);grid.append(b);
+  }
+  prev.disabled=!s.canPrevious;next.disabled=!s.canNext;dots.replaceChildren();
+  for(let p=0;p<s.count;p++){const b=document.createElement('button');b.type='button';b.dataset.page=String(p);b.setAttribute('aria-label','Page '+(p+1)+' of '+s.count);if(p===s.page)b.setAttribute('aria-current','page');dots.append(b);}
+  screen.querySelector('.mode-selected-title').textContent=active?.title||'NO MODES';
+  screen.querySelector('.mode-selected-detail').textContent=active?.detail||'';
+  deploy.disabled=!active;
+ }
+ function page(delta){if(delta===-1?model.previous():model.next()){render();audioCue('ui-select');return true;}return false;}
+ grid.addEventListener('click',e=>{const b=e.target.closest('button[data-mode-id]');if(!b||performance.now()<ignoreClickUntil)return;if(model.select(b.dataset.modeId)){render();grid.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});audioCue('ui-select');}});
+ prev.addEventListener('click',()=>page(-1));next.addEventListener('click',()=>page(1));
+ dots.addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b&&model.go(Number(b.dataset.page))){render();audioCue('ui-select');}});
+ grid.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0)gesture={id:e.pointerId,x:e.clientX,y:e.clientY};});
+ grid.addEventListener('pointerup',e=>{if(gesture?.id!==e.pointerId)return;const d=window.SectorMenuPages.swipeDirection(e.clientX-gesture.x,e.clientY-gesture.y);gesture=null;if(d){ignoreClickUntil=performance.now()+350;page(d);}});
+ grid.addEventListener('pointercancel',()=>{gesture=null;});grid.addEventListener('pointerleave',()=>{gesture=null;});
+ screen.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();page(e.key==='ArrowLeft'?-1:1);}});
+ deploy.addEventListener('click',()=>{const id=model.snapshot().selected;if(id==='ctf')launchCtfExercise();else if(['cqc','scored_ffa','scored_tdm'].includes(id))newMatch(id);});
+ render();return model;
+}
 function openModes(){setPanel(document.getElementById('modes-template').innerHTML);}
 let loadingForwardBay=false;
 let loadingCtf=false;

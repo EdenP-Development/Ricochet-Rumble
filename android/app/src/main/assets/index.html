@@ -150,6 +150,29 @@
 
  </section>
 </template>
+<template id="modes-paged-template">
+ <section class="mode-screen mode-paged-screen" aria-label="Choose a game mode">
+  <header class="mode-head">
+   <div class="mode-header-copy"><div class="eyebrow">SOLO PLAY</div><h2>CHOOSE <span>MODE</span></h2><p>Every match generates a new arena.</p></div>
+   <canvas id="menu-preview" class="mode-vehicle-preview" width="240" height="110" aria-hidden="true"></canvas>
+   <button type="button" class="mode-back" data-action="modes-back" aria-label="Back to main menu">← BACK</button>
+  </header>
+  <div class="mode-page-nav" aria-label="Game mode pages">
+   <button type="button" data-page-step="-1" aria-label="Previous page">‹</button>
+   <div class="mode-tile-grid" aria-label="Select mission"></div>
+   <button type="button" data-page-step="1" aria-label="Next page">›</button>
+  </div>
+  <div class="mode-page-dots" aria-label="Page navigation"></div>
+  <div class="mode-selected" aria-live="polite"><div><strong class="mode-selected-title"></strong><small class="mode-selected-detail"></small></div><button type="button" class="mode-deploy">DEPLOY</button></div>
+  <div class="mode-secondary-actions mode-paged-utilities">
+   <button type="button" data-action="custom"><strong>CUSTOM</strong><span>YOUR RULES</span></button>
+   <button type="button" class="practice-launch" data-action="practice" aria-label="Start a solo practice field without bots or recorded progress"><strong>PRACTICE</strong><span>NO BOTS · NO RECORD</span></button>
+   <button type="button" class="daily-launch" data-action="daily"><strong>DAILY SECTOR</strong><span>DAILY MAP · LOCAL BEST</span></button>
+  </div>
+  <details class="bay-exercise-fold"><summary><span class="bay-fold-label">FIELD EXERCISES · EXPERIMENTAL</span><span class="bay-return-label">← BACK TO CORE MODES</span></summary><button type="button" class="bay-exercise-launch" data-action="forwardbay"><span class="bay-exercise-icon" aria-hidden="true"><svg class="sr-ui-icon"><use href="#sr-icon-depot"/></svg></span><span class="bay-exercise-copy"><strong>FORWARD BAYS</strong><small>2 TEAMS · VEHICLE DEPOTS</small></span><span class="bay-exercise-arrow" aria-hidden="true">›</span></button></details>
+
+ </section>
+</template>
 <template id="help-template">
  <section class="help-screen" aria-label="How to play Sector Rebound">
   <header class="help-head"><div><div class="eyebrow">NEW TO THE ARENA?</div><h2>HOW TO <span>PLAY</span></h2></div><button type="button" class="screen-back" data-action="help-back">← BACK</button></header>
