@@ -51,13 +51,28 @@ try{
  assert.equal((await snapshot()).page,1);
  await grid.evaluate(el=>{el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,isPrimary:true,button:0,pointerId:12,clientX:200,clientY:50}));el.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:12}));el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:12,clientX:20,clientY:50}));});
  assert.equal((await snapshot()).page,1,'cancelled pointer cannot page');
+ // Chromium touch input through CDP, not manually dispatched DOM touch events.
+ const cdp=await page.context().newCDPSession(page);
+ const touchRect=await grid.boundingBox(),tx=touchRect.x+touchRect.width*.8,ty=touchRect.y+touchRect.height/2;
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tx,y:ty}]});
+ for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:tx-touchRect.width*.6*i/8,y:ty}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ assert.equal((await snapshot()).page,2,'actual Chromium touch swipe advances');
+ assert.equal(await page.evaluate(()=>window.__pagedQA.match),match,'touch swipe cannot launch');
+ await cdp.detach();
  await page.evaluate(()=>window.__pagedQA.open());
  for(const viewport of [{width:740,height:360},{width:915,height:412},{width:1280,height:720},{width:360,height:740},{width:412,height:915}]){
   await page.setViewportSize(viewport);
   const metrics=await screen.evaluate(el=>{const buttons=[...el.querySelectorAll('.mode-tile,.mode-deploy,.mode-paged-utilities button')];return buttons.map(b=>{const r=b.getBoundingClientRect();return {label:b.textContent.trim(),w:r.width,h:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom}})});
   assert.ok(metrics.every(r=>r.w>=44&&r.h>=44),'minimum action touch geometry '+JSON.stringify({viewport,metrics}));
   assert.ok(metrics.every(r=>r.left>=-1&&r.right<=viewport.width+1),'no horizontal overflow');
-  records.push({viewport,metrics});
+  // Record vertical bounds separately, including the utility and exercise actions.
+  const vertical=await screen.evaluate(el=>{
+   const panel=el.closest('#panel'),p=panel.getBoundingClientRect();
+   return {panel:{top:p.top,bottom:p.bottom,clientHeight:panel.clientHeight,scrollHeight:panel.scrollHeight},actions:[...el.querySelectorAll('.mode-back,.mode-tile,.mode-deploy,.mode-paged-utilities button,.bay-exercise-fold summary')].map(b=>{const r=b.getBoundingClientRect();return {label:b.textContent.trim(),top:r.top,bottom:r.bottom}})};
+  });
+  if(viewport.width>viewport.height)assert.ok(vertical.actions.every(r=>r.top>=-1&&r.bottom<=viewport.height+1),'landscape actions fit vertically '+JSON.stringify({viewport,vertical}));
+  records.push({viewport,metrics,vertical});
   fs.mkdirSync('qa-screens',{recursive:true});await page.screenshot({path:'qa-screens/paged-modes-'+viewport.width+'x'+viewport.height+'.png',animations:'disabled'});
  }
  await page.setViewportSize({width:740,height:360});
