@@ -46,6 +46,7 @@ jobs:
           node tests/music-game-browser.mjs
           node tests/sr-b1-p01-event-hud.mjs
           node tests/sr-b1-p01-ctf-event.mjs
+          node tests/paged-menu-browser.mjs
           node tests/m2-camera-widen-qa.mjs
           node tests/team-forward-bays-seed-matrix.mjs
           VEHICLE_BALANCE_ENFORCE=1 node tests/team-vehicle-route-qa.mjs
