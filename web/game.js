@@ -860,9 +860,8 @@ function replacementVehicleSite(vehicle,others,actors){
  if(bays){
   const garage=bays.find(b=>b.vehicleId===vehicle.id);
   if(garage){
-   const p=vehicleSite(garage.parking.x,garage.parking.y,others,actors);
-   if(p&&Math.hypot(p[0]-garage.x,p[1]-garage.y)<=220&&
-     actors.every(t=>Math.hypot(t.x-p[0],t.y-p[1])>=180))return p;
+   const p=vehicleSite(garage.parking.x,garage.parking.y,others,actors,{actorClearance:180,within:point=>Math.hypot(point[0]-garage.x,point[1]-garage.y)<=220});
+   if(p)return p;
    // Garage slots may wait but must not permanently migrate to neutral territory.
    return null;
   }
@@ -880,12 +879,12 @@ function replacementVehicleSite(vehicle,others,actors){
  candidates.sort((a,b)=>Math.hypot(a[0]-vehicle.x,a[1]-vehicle.y)-Math.hypot(b[0]-vehicle.x,b[1]-vehicle.y));
  return candidates[0]||null;
 }
-function vehicleSite(x,y,vehicles=[],pilots=[]){
+function vehicleSite(x,y,vehicles=[],pilots=[],{actorClearance=38,within=()=>true}={}){
  // Try positions close to the requested garage first, then search safe cell centers.
  const offsets=[[0,0],[-44,0],[0,-44],[0,44],[44,0],[-44,-44],[-44,44],[44,-44],[44,44],[-88,0],[0,88],[0,-88],[88,0]];
  const candidates=offsets.map(([dx,dy])=>[x+dx,y+dy]);
  if(mazeGrid)for(let row=0;row<mazeGrid.rows;row++)for(let col=0;col<mazeGrid.cols;col++)candidates.push([(col+.5)*mazeGrid.cell,(row+.5)*mazeGrid.cell]);
- const valid=([px,py])=>!blocked(px,py,24)&&vehicles.every(v=>v.armor<=0||Math.hypot(px-v.x,py-v.y)>=58)&&pilots.every(t=>Math.hypot(px-t.x,py-t.y)>=38);
+ const valid=([px,py])=>within([px,py])&&!blocked(px,py,24)&&vehicles.every(v=>v.armor<=0||Math.hypot(px-v.x,py-v.y)>=58)&&pilots.every(t=>Math.hypot(px-t.x,py-t.y)>=actorClearance);
  // Prefer the requested location, without allowing a tank to materialize in a wall or another actor.
  const near=candidates.slice(0,offsets.length).find(valid);
  if(near)return near;
