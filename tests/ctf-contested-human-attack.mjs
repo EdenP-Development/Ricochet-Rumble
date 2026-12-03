@@ -267,7 +267,7 @@ function installQA(){
  };
  window.__ctfContestQA=api;
 }
-const allowed=new Set(['index.html','style.css','game.js','ctf-rules.js','ctf-ai.js',
+const allowed=new Set(['menu-pages.js','index.html','style.css','game.js','ctf-rules.js','ctf-ai.js',
  'forward-bays.js','daily-sector.js','dossier.js','save-backup.js','scored-match.js','music-runtime.js','lan-room.js','lan-series.js']);
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
@@ -287,8 +287,9 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'load'});
  await page.locator('button[data-action="modes"]').click();
- await page.locator('.bay-exercise-fold summary').click();
- await page.locator('button[data-action="ctf"]').click();
+
+ await page.locator('button[data-mode-id="ctf"]').click();
+ await page.locator('.mode-deploy').click();
  await page.waitForFunction(()=>!!window.__ctfContestQA?.state?.ctf&&!!window.SectorCtfAI,
   null,{timeout:15000});
  for(const c of cases)for(const profile of ['unarmed','armed','conservative']){

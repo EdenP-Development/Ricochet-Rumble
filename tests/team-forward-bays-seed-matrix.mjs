@@ -76,7 +76,7 @@ function install(){
  };
 }
 const instrumented=source.replace(ending,'\n('+install.toString()+')();\n})();');
-const allowed=new Set(['index.html','style.css','game.js','scored-match.js','forward-bays.js',
+const allowed=new Set(['menu-pages.js','index.html','style.css','game.js','scored-match.js','forward-bays.js',
  'ctf-ai.js','ctf-rules.js','dossier.js','save-backup.js','daily-sector.js','music-runtime.js','lan-room.js','lan-series.js']);
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
@@ -95,8 +95,9 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'load'});
  await page.locator('button[data-action="modes"]').click();
- await page.locator('.bay-exercise-fold summary').click();
- await page.locator('button[data-action="ctf"]').click();
+
+ await page.locator('button[data-mode-id="ctf"]').click();
+ await page.locator('.mode-deploy').click();
  await page.waitForFunction(()=>!!window.__teamSpawnQA&&!!window.SectorFlags&&!!window.SectorCtfAI);
  for(const kind of ['teams','coop','scored_tdm','ctf','ffa','cqc'])
   for(const mapSize of ['small','standard','large'])
