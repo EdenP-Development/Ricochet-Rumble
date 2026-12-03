@@ -2,7 +2,7 @@ name: SR-A05 isolated Android audio packaging
 on:
   push:
     branches: [polish/sr-b1-p02-turn-response-2026-11-30]
-    paths: ['.github/workflows/sr-a05-android.yml','android/app/src/main/java/**','android/app/src/main/assets/music-runtime.js','web/assets/music/**','android/app/src/main/assets/assets/music/**','web/music-manifest.mjs','tools/verify-music-assets.mjs']
+    paths: ['.github/workflows/sr-a05-android.yml','android/app/src/main/java/**','android/app/src/main/assets/music-runtime.js','android/app/src/main/assets/menu-pages.js','android/app/src/main/assets/index.html','android/app/src/main/assets/game.js','android/app/src/main/assets/style.css','web/assets/music/**','android/app/src/main/assets/assets/music/**','web/music-manifest.mjs','tools/verify-music-assets.mjs']
 permissions:
   contents: read
 jobs:
@@ -46,7 +46,7 @@ jobs:
           bt="$ANDROID_HOME/build-tools/35.0.0"
           "$bt/aapt" dump badging "$apk" | grep -F "name='com.playereden.ricochetrumble.audioqa'"
           "$bt/apksigner" verify "$apk"
-          for name in game.js index.html music-runtime.js; do
+          for name in game.js index.html style.css menu-pages.js music-runtime.js; do
             cmp "web/$name" <(unzip -p "$apk" "assets/$name")
           done
-          echo 'SR_A05_ANDROID_PACKAGE_PASS (empty soundtrack manifest; disposable debug; no playback claim)'
+          echo 'SR_A05_ANDROID_PACKAGE_PASS (menu asset parity; disposable debug; no playback claim)'

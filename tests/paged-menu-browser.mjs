@@ -9,7 +9,7 @@ const hook=`window.__pagedQA={open(extra=0){
  const items=[...SOLO_MODE_TILES,...Array.from({length:extra},(_,i)=>({id:'fixture-'+i,label:'QA '+i,title:'Fixture '+i,detail:'Test only',icon:'flag',accent:'#b3c9ec'}))];
  const model=mountPagedModes(panel.querySelector('.mode-paged-screen'),items);
  this.snapshot=()=>model.snapshot();
-},get match(){return state.matchId},get mode(){return mode}};})();`;
+},get match(){return state.matchId},get mode(){return mode},get config(){return state.config}};})();`;
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
@@ -74,7 +74,7 @@ try{
    const panel=el.closest('#panel'),p=panel.getBoundingClientRect();
    return {panel:{top:p.top,bottom:p.bottom,clientHeight:panel.clientHeight,scrollHeight:panel.scrollHeight},actions:[...el.querySelectorAll('.mode-back,.mode-tile,.mode-deploy,.mode-paged-utilities button,.bay-exercise-fold summary')].map(b=>{const r=b.getBoundingClientRect();return {label:b.textContent.trim(),top:r.top,bottom:r.bottom}})};
   });
-  if(viewport.width>viewport.height)assert.ok(vertical.actions.every(r=>r.top>=-1&&r.bottom<=viewport.height+1),'landscape actions fit vertically '+JSON.stringify({viewport,vertical}));
+  assert.ok(vertical.actions.every(r=>r.top>=-1&&r.bottom<=viewport.height+1),'actions fit vertically '+JSON.stringify({viewport,vertical}));
   records.push({viewport,metrics,vertical});
   fs.mkdirSync('qa-screens',{recursive:true});await page.screenshot({path:'qa-screens/paged-modes-'+viewport.width+'x'+viewport.height+'.png',animations:'disabled'});
  }
@@ -84,6 +84,35 @@ try{
  await screen.locator('.mode-deploy').click();
  await page.waitForFunction(()=>window.__pagedQA.mode==='solo'&&document.querySelector('#menu').classList.contains('hidden'));
  assert.notEqual(await page.evaluate(()=>window.__pagedQA.match),match);
+ // Every production entry is exercised from a fresh page; no fixture-only launcher.
+ const launches=[];
+ for(const id of ['cqc','scored_ffa','scored_tdm','ctf','practice','daily','forwardbay']){
+  await page.reload();await page.locator('button[data-action="modes"]').click();
+  const prior=await page.evaluate(()=>window.__pagedQA.match);
+  if(['practice','daily','forwardbay'].includes(id)){
+   if(id==='forwardbay')await page.locator('.bay-exercise-fold summary').click();
+   await page.locator('#panel button[data-action="'+id+'"]').click();
+  }else{
+   await page.locator('#panel button[data-mode-id="'+id+'"]').click();
+   assert.equal(await page.evaluate(()=>window.__pagedQA.match),prior,'selection alone never deploys '+id);
+   await page.locator('#panel .mode-deploy').click();
+  }
+  await page.waitForFunction(()=>window.__pagedQA.mode==='solo'&&document.querySelector('#menu').classList.contains('hidden'));
+  const cfg=await page.evaluate(()=>window.__pagedQA.config);
+  if(id==='ctf')assert.equal(cfg.ctfExercise,true);
+  else if(id==='practice')assert.equal(cfg.botCount,0);
+  else if(id==='daily')assert.equal(cfg.dailySector,true);
+  else if(id==='forwardbay')assert.equal(cfg.forwardBayExercise,true);
+  else assert.equal(cfg.matchModeId,id);
+  launches.push(id);
+ }
+ await page.reload();await page.locator('button[data-action="modes"]').click();
+ await page.locator('#panel button[data-action="custom"]').click();
+ assert.equal(await page.locator('#panel .custom-screen').isVisible(),true,'custom editor opens');
+ await page.reload();await page.locator('button[data-action="modes"]').click();
+ await page.locator('#panel button[data-action="modes-back"]').click();
+ assert.equal(await page.locator('#panel button[data-action="modes"]').isVisible(),true,'back returns home');
+ console.log('PAGED_PRODUCTION_ACTIONS_PASS '+JSON.stringify(launches));
  assert.deepEqual(errors,[]);
  fs.mkdirSync('qa-results',{recursive:true});fs.writeFileSync('qa-results/paged-menu.json',JSON.stringify(records,null,2));
  console.log('PAGED_MENU_BROWSER_PASS: selection, pages, swipe, cancel, keyboard, viewport geometry and real CTF deploy');
