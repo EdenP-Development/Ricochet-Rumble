@@ -112,6 +112,34 @@ try{
  await page.reload();await page.locator('button[data-action="modes"]').click();
  await page.locator('#panel button[data-action="modes-back"]').click();
  assert.equal(await page.locator('#panel button[data-action="modes"]').isVisible(),true,'back returns home');
+ // Hold the lazy asset response until the user leaves and reopens the menu.
+ for(const [id,asset,ready] of [['ctf','ctf-rules.js','SectorCtfAI'],['daily','daily-sector.js','SectorDaily']]){
+  await page.reload();await page.locator('button[data-action="modes"]').click();
+  const prior=await page.evaluate(()=>window.__pagedQA.match);
+  let release,requested;
+  const gate=new Promise(ok=>{release=ok}),seen=new Promise(ok=>{requested=ok});
+  const pattern='**/'+asset;
+  const handler=async route=>{requested();await gate;await route.continue();};
+  await page.route(pattern,handler);
+  try{
+   if(id==='ctf'){await page.locator('[data-mode-id="ctf"]').click();await page.locator('.mode-deploy').click();}
+   else await page.locator('#panel button[data-action="daily"]').click();
+   await seen;
+   await page.locator('#panel button[data-action="modes-back"]').click();
+   await page.locator('button[data-action="modes"]').click();
+   release();
+   await page.waitForFunction(name=>!!window[name],ready);
+   // Script load handlers run after execution; wait two frames before checking.
+   await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
+   assert.equal(await page.evaluate(()=>window.__pagedQA.match),prior,'stale '+id+' request cannot deploy on a new menu instance');
+   assert.equal(await page.locator('#panel .mode-paged-screen').isVisible(),true);
+   if(id==='ctf'){await page.locator('[data-mode-id="ctf"]').click();await page.locator('.mode-deploy').click();}
+   else await page.locator('#panel button[data-action="daily"]').click();
+   await page.waitForFunction(()=>window.__pagedQA.mode==='solo'&&document.querySelector('#menu').classList.contains('hidden'));
+   assert.notEqual(await page.evaluate(()=>window.__pagedQA.match),prior,'explicit retry deploys '+id);
+  }finally{release();await page.unroute(pattern,handler);}
+ }
+ console.log('PAGED_LAZY_CANCEL_PASS: CTF and Daily stale requests cancelled, explicit retry works');
  console.log('PAGED_PRODUCTION_ACTIONS_PASS '+JSON.stringify(launches));
  assert.deepEqual(errors,[]);
  fs.mkdirSync('qa-results',{recursive:true});fs.writeFileSync('qa-results/paged-menu.json',JSON.stringify(records,null,2));

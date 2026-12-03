@@ -204,19 +204,21 @@ function mountPagedModes(screen,items=SOLO_MODE_TILES){
  render();return model;
 }
 function openModes(){setPanel(document.getElementById('modes-paged-template').innerHTML);mountPagedModes(panel.querySelector('.mode-paged-screen'));}
+function currentModeScreen(screen){return !!screen&&screen===panel.querySelector('.mode-screen')&&!menu.classList.contains('hidden');}
 let loadingForwardBay=false;
 let loadingCtf=false;
 function launchCtfExercise(){
  if(window.SectorFlags&&window.SectorForwardBays&&window.SectorCtfAI)return newMatch('ctf');
  if(loadingCtf)return false;
  loadingCtf=true;
+ const requestedScreen=panel.querySelector('.mode-screen');
  const load=(src,done)=>{
   const tag=document.createElement('script');tag.src=src;
-  tag.onload=done;tag.onerror=()=>{loadingCtf=false;notice('CTF FILE UNAVAILABLE');};
+  tag.onload=done;tag.onerror=()=>{loadingCtf=false;if(currentModeScreen(requestedScreen))notice('CTF FILE UNAVAILABLE');};
   document.head.appendChild(tag);
  };
  const done=()=>{loadingCtf=false;
-  if(panel.querySelector('.mode-screen')&&!menu.classList.contains('hidden'))launchCtfExercise();
+  if(currentModeScreen(requestedScreen))launchCtfExercise();
  };
  const rulesReady=()=>window.SectorCtfAI?done():load('ctf-ai.js',done);
  const baysReady=()=>window.SectorFlags?rulesReady():load('ctf-rules.js',rulesReady);
@@ -228,9 +230,10 @@ function launchForwardBayExercise(){
  if(window.SectorForwardBays)return newMatch('forwardbay');
  if(loadingForwardBay)return false;
  loadingForwardBay=true;
+ const requestedScreen=panel.querySelector('.mode-screen');
  const tag=document.createElement('script');tag.src='forward-bays.js';
- tag.onload=()=>{loadingForwardBay=false;if(panel.querySelector('.mode-screen')&&!menu.classList.contains('hidden'))launchForwardBayExercise();};
- tag.onerror=()=>{loadingForwardBay=false;notice('FORWARD BAY MODULE UNAVAILABLE');};
+ tag.onload=()=>{loadingForwardBay=false;if(currentModeScreen(requestedScreen))launchForwardBayExercise();};
+ tag.onerror=()=>{loadingForwardBay=false;if(currentModeScreen(requestedScreen))notice('FORWARD BAY MODULE UNAVAILABLE');};
  document.head.appendChild(tag);return false;
 }
 // Lazy-load Daily Sector only when explicitly chosen. Ordinary Quick Play,
@@ -243,9 +246,10 @@ function launchDailySector(){
  }
  if(dailyScriptLoading)return false;
  dailyScriptLoading=true;
+ const requestedScreen=panel.querySelector('.mode-screen');
  const script=document.createElement('script');script.src='daily-sector.js';
- script.onload=()=>{dailyScriptLoading=false;if(menu.classList.contains('hidden')||!panel.querySelector('.mode-screen'))return;launchDailySector();};
- script.onerror=()=>{dailyScriptLoading=false;notice('DAILY SECTOR MODULE UNAVAILABLE');};
+ script.onload=()=>{dailyScriptLoading=false;if(!currentModeScreen(requestedScreen))return;launchDailySector();};
+ script.onerror=()=>{dailyScriptLoading=false;if(currentModeScreen(requestedScreen))notice('DAILY SECTOR MODULE UNAVAILABLE');};
  document.head.appendChild(script);return false;
 }
 let pendingRestoreText='';
