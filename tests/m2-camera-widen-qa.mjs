@@ -25,7 +25,7 @@ const addon=`window.__cameraWidenQA={sample(unit,mapSize,seed){
   cameraX:camera.x,cameraY:camera.y,apron:CAMERA_APRON};
 }};})();`;
 const hooked=source.replace(/\}\)\(\);\s*$/,addon);
-const allowed=new Set(['index.html','style.css','game.js','scored-match.js','dossier.js','save-backup.js','ctf-rules.js','ctf-ai.js','forward-bays.js','lan-series.js','lan-room.js','daily-sector.js','music-runtime.js']);
+const allowed=new Set(['menu-pages.js','index.html','style.css','game.js','scored-match.js','dossier.js','save-backup.js','ctf-rules.js','ctf-ai.js','forward-bays.js','lan-series.js','lan-room.js','daily-sector.js','music-runtime.js']);
 const missing=[];
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://127.0.0.1/').pathname.replace(/^\/+/, '')||'index.html';

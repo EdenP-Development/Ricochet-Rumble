@@ -10,7 +10,7 @@ const hook=`window.__pagedQA={open(extra=0){
  const model=mountPagedModes(panel.querySelector('.mode-paged-screen'),items);
  this.snapshot=()=>model.snapshot();
 },get match(){return state.matchId},get mode(){return mode}};})();`;
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('<script src="game.js">','<script src="menu-pages.js"></script><script src="game.js">');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
  const file=path.resolve(root,name);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}
@@ -24,6 +24,9 @@ try{
  const page=await browser.newPage({viewport:{width:740,height:360},hasTouch:true});
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port+'/');
+ await page.locator('button[data-action="modes"]').click();
+ assert.equal(await page.locator('#panel .mode-tile-grid button').count(),4,'production entry opens paged tiles');
+ assert.equal(await page.locator('#panel .mode-selected-title').textContent(),'CLOSE QUARTERS');
  await page.evaluate(()=>window.__pagedQA.open(5));
  const screen=page.locator('#panel .mode-paged-screen'),grid=screen.locator('.mode-tile-grid');
  const snapshot=()=>page.evaluate(()=>window.__pagedQA.snapshot());

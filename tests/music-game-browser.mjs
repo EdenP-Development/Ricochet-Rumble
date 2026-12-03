@@ -11,7 +11,7 @@ wav.write('data',36);wav.writeUInt32LE(samples*2,40);
 const hash=createHash('sha256').update(wav).digest('hex');
 const manifest=[['sr.menu.fieldgrid','menu'],['sr.prep.rearm-reload','prep'],['sr.combat.crossfire','combat']].map(([id,group])=>({id,group,approved:true,src:'assets/music/'+group+'.wav',sha256:hash}));
 const files=new Map();
-for(const name of ['index.html','style.css','game.js','music-runtime.js','save-backup.js','dossier.js','scored-match.js','forward-bays.js','lan-series.js','lan-room.js','ctf-rules.js','ctf-ai.js','daily-sector.js']){
+for(const name of ['menu-pages.js','index.html','style.css','game.js','music-runtime.js','save-backup.js','dossier.js','scored-match.js','forward-bays.js','lan-series.js','lan-room.js','ctf-rules.js','ctf-ai.js','daily-sector.js']){
  let content=await readFile(new URL('../web/'+name,import.meta.url),'utf8');
  if(name==='music-runtime.js'){
   assert.ok(content.includes('const MUSIC_MANIFEST=Object.freeze([]);'));

@@ -8,7 +8,7 @@ import http from 'node:http';
 import {chromium} from 'playwright-core';
 assert.ok(process.env.CHROME_BIN,'CHROME_BIN required; do not silently skip landscape layout QA');
 const dir=path.resolve('web');
-const allow=new Set(['index.html','style.css','game.js','music-runtime.js','scored-match.js','dossier.js',
+const allow=new Set(['menu-pages.js','index.html','style.css','game.js','music-runtime.js','scored-match.js','dossier.js',
  'save-backup.js','forward-bays.js','ctf-rules.js','ctf-ai.js','daily-sector.js']);
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
