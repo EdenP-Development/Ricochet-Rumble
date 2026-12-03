@@ -4342,7 +4342,7 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 #menu .mode-selected strong{font-size:clamp(12px,1.7vw,16px)}
 #menu .mode-selected small{font-size:clamp(10px,1.3vw,12px);color:#b8cdd4}
 #menu #panel .mode-deploy{min-height:44px;min-width:88px}
-#menu .mode-paged-utilities{grid-template-columns:repeat(3,minmax(0,1fr))}
+#menu #panel .mode-paged-utilities{grid-template-columns:repeat(3,minmax(0,1fr))}
 #menu .mode-paged-screen:has(.bay-exercise-fold[open]) :is(.mode-page-nav,.mode-page-dots,.mode-selected,.mode-secondary-actions){display:none}
 @media(max-width:480px){#menu .mode-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:390px) and (min-width:481px){#menu #panel .mode-tile-grid button.mode-tile{max-width:82px}#menu .mode-page-dots{min-height:20px}#menu #panel .mode-page-dots button{min-height:20px}}
