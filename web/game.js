@@ -2212,8 +2212,8 @@ function spawnDeathHistory(){
 function respawn(victim){const enemies=state.tanks.filter((_,i)=>i!==victim&&state.lives[i]>0&&!friendly(victim,i));const spots=[];
  if(mazeGrid){for(let r=0;r<mazeGrid.rows;r++)for(let c=0;c<mazeGrid.cols;c++)spots.push([(c+.5)*mazeGrid.cell,(r+.5)*mazeGrid.cell]);}
  else spots.push(...[[130,300],[830,300],[130,100],[830,500],[480,96],[480,500],[130,480],[830,120],[340,70],[620,525]]);
- const pool=spots.filter(([x,y])=>!blocked(x,y,isPilotMatch()?11:25)&&(isPilotMatch()||!parkedVehicleAt(x,y,25))&&state.tanks.every((other,j)=>j===victim||state.lives[j]===0||Math.hypot(x-other.x,y-other.y)>65));
- pool.sort((a,b)=>Math.min(...enemies.map(t=>Math.hypot(b[0]-t.x,b[1]-t.y)),10000)-Math.min(...enemies.map(t=>Math.hypot(a[0]-t.x,a[1]-t.y)),10000));
+ const valid=([x,y])=>!blocked(x,y,isPilotMatch()?12:25)&&(isPilotMatch()||!parkedVehicleAt(x,y,25))&&state.tanks.every((other,j)=>j===victim||state.lives[j]===0||Math.hypot(x-other.x,y-other.y)>65);
+ const pool=spots.filter(valid);
  const alive=state.tanks.filter((_,i)=>i!==victim&&state.lives[i]>0);
  const options={blocked:(x,y)=>blocked(x,y,isPilotMatch()?12:25),enemies,actors:alive,bullets:state.bullets,lineOfSight:hasLineOfSight,recentDeaths:spawnDeathHistory()};
  const choose=points=>window.SectorScored?.chooseSafeScoreSpawn(points.map(([x,y])=>({x,y})),options);
@@ -2228,9 +2228,30 @@ function respawn(victim){const enemies=state.tanks.filter((_,i)=>i!==victim&&sta
   }
  }
  if(!selected){const site=choose(pool);if(site)selected=[site.x,site.y];}
- // Preserve immediate finite-life recovery until a pending-deployment state is implemented.
- // If strict safety is impossible, prefer a non-overlapping legacy candidate.
- const [x,y]=selected||pool[0]||startingPosition(victim),t=state.tanks[victim];Object.assign(t,{x,y,a:0,vx:0,vy:0,shield:1.8,powerType:null,powerTimer:0,flash:0,recoil:0,trackLeft:0,trackRight:0,ejectAnim:0,onFoot:isPilotMatch()?true:false,vehicleId:null});
+ // If cell centers are contested, search a bounded set of off-center
+ // positions before relaxing tactical safety. Preserve immediate finite-life recovery.
+ const alternatives=[];
+ if(!selected&&mazeGrid){
+  const offset=mazeGrid.cell*.36;
+  for(const [x,y] of spots)for(const dx of [-offset,0,offset])for(const dy of [-offset,0,offset])
+   if((dx||dy)&&valid([x+dx,y+dy]))alternatives.push([x+dx,y+dy]);
+  const site=choose(alternatives);if(site)selected=[site.x,site.y];
+ }
+ if(!selected){
+  // Physical clearance remains mandatory when a candidate exists.
+  // Prefer projectile clearance, then fewer visible enemies, then distance.
+  const candidates=[...pool,...alternatives].map(p=>{
+   const [x,y]=p,bullet=Math.min(65,...state.bullets.map(b=>Math.hypot(b.x-x,b.y-y)));
+   const visible=enemies.filter(t=>Math.hypot(t.x-x,t.y-y)<540&&hasLineOfSight(x,y,t.x,t.y)).length;
+   const enemy=Math.min(900,...enemies.map(t=>Math.hypot(t.x-x,t.y-y)));
+   const deaths=options.recentDeaths.filter(d=>Math.hypot(d.x-x,d.y-y)<200).length;
+   return {p,bullet,rank:enemy-visible*950-deaths*210};
+  });
+  candidates.sort((a,b)=>b.bullet-a.bullet||b.rank-a.rank);
+  selected=candidates[0]?.p||null;
+ }
+ // Extreme no-fit fallback remains until a separate pending-life state is implemented.
+ const [x,y]=selected||startingPosition(victim),t=state.tanks[victim];Object.assign(t,{x,y,a:0,vx:0,vy:0,shield:1.8,powerType:null,powerTimer:0,flash:0,recoil:0,trackLeft:0,trackRight:0,ejectAnim:0,onFoot:isPilotMatch()?true:false,vehicleId:null});
  state.bullets=state.bullets.filter(b=>Math.hypot(b.x-x,b.y-y)>50);}
 function registerHit(attacker,victim){if(state.winner>=0||state.lives[victim]<=0||state.tanks[victim].shield>0||(attacker!==victim&&friendly(attacker,victim)&&!friendlyFireEnabled()))return false;
  quietContactSeconds=0;const target=state.tanks[victim];if(target.powerType==='guard'&&target.powerTimer>0){target.powerType=null;target.powerTimer=0;emitFx('guard',target.x,target.y,'#b59aff');audioCue('barrier',target.x,target.y);state.event='BARRIER BLOCKED THE HIT!';state.eventTimer=.8;return false;}

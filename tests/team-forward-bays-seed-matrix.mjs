@@ -55,6 +55,24 @@ function install(){
      recovery={done:true,steps:d[at],wall:blocked(t.x,t.y,12),enemyClearance:Math.min(...state.tanks.filter((_,i)=>i!==1&&state.lives[i]>0&&!friendly(1,i)).map(a=>Math.hypot(a.x-t.x,a.y-t.y)))};
      state.elapsedSeconds=12;if(spawnDeathHistory().length!==0)throw Error('recent death history did not expire');
     }
+    let survivalContested=null;
+    if(['teams','coop','ffa'].includes(kind)){
+     const victim=1,t=state.tanks[victim],beforeLives=state.lives[victim];
+     // Synthetic projectiles at every cell center force the expanded search.
+     const bullets=mazeGrid.open.map((_,n)=>({x:(n%mazeGrid.cols+.5)*mazeGrid.cell,y:(Math.floor(n/mazeGrid.cols)+.5)*mazeGrid.cell}));
+     state.bullets=bullets.slice();
+     const others=state.tanks.filter((_,i)=>i!==victim&&state.lives[i]>0);
+     const enemies=state.tanks.filter((_,i)=>i!==victim&&state.lives[i]>0&&!friendly(victim,i));
+     const candidates=[],offset=mazeGrid.cell*.36;
+     for(const p of bullets)for(const dx of [-offset,0,offset])for(const dy of [-offset,0,offset]){
+      const x=p.x+dx,y=p.y+dy;
+      if(!blocked(x,y,12)&&others.every(o=>Math.hypot(o.x-x,o.y-y)>65))candidates.push({x,y});
+     }
+     const strict=window.SectorScored.chooseSafeScoreSpawn(candidates,{blocked:(x,y)=>blocked(x,y,12),actors:others,enemies,bullets,lineOfSight:hasLineOfSight,recentDeaths:spawnDeathHistory()});
+     respawn(victim);
+     const bulletClearance=Math.min(...bullets.map(b=>Math.hypot(b.x-t.x,b.y-t.y)));
+     survivalContested={strictAvailable:!!strict,bulletClearance,actorClearance:Math.min(...others.map(o=>Math.hypot(o.x-t.x,o.y-t.y))),enemyClearance:Math.min(...enemies.map(o=>Math.hypot(o.x-t.x,o.y-t.y))),wall:blocked(t.x,t.y,12),shield:t.shield,livesUnchanged:state.lives[victim]===beforeLives};
+    }
     let contested=null;
     if(kind==='scored_tdm'||kind==='ctf'){
      // Deliberately occupy every candidate with synthetic projectile positions.
@@ -69,7 +87,7 @@ function install(){
      const resumed=tryCqcRespawn(victim);
      contested={deferred,unchanged,resumed,shield:t.shield,lives:state.lives[victim]};
     }
-    result={seed,mapSize,kind,bays:bays.length,actors,near,garages,recovery,contested,ctf:!!state.ctf};
+    result={seed,mapSize,kind,bays:bays.length,actors,near,garages,recovery,contested,survivalContested,ctf:!!state.ctf};
    }finally{state=oldState;mode=oldMode;setArena(0,oldState.mazeSeed,oldState.config.mapSize);}
    return result;
   }
@@ -89,7 +107,7 @@ await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,
  args:['--no-sandbox','--disable-dev-shm-usage']});
 const errors=[],issues=[],stats={cases:0,perMode:{},baseCases:0,garageCount:0,respawnCount:0,
- respawnDeferred:0,contestedCases:0,contestedRecovered:0,minActorDistance:Infinity,maxBaySteps:0,maxRespawnSteps:0};
+ respawnDeferred:0,contestedCases:0,contestedRecovered:0,survivalContestedCases:0,survivalStrictAvailable:0,minActorDistance:Infinity,maxBaySteps:0,maxRespawnSteps:0};
 try{
  const page=await browser.newPage({viewport:{width:740,height:360}});
  page.on('pageerror',e=>errors.push(e.message));
@@ -104,6 +122,12 @@ try{
    for(let seed=1;seed<=12;seed++){
     const x=await page.evaluate(v=>window.__teamSpawnQA.sample(v.seed,v.mapSize,v.kind),{kind,mapSize,seed});
     stats.cases++;stats.perMode[kind]=(stats.perMode[kind]||0)+1;
+    if(x.survivalContested){
+     const p=x.survivalContested;stats.survivalContestedCases++;
+     if(p.strictAvailable)stats.survivalStrictAvailable++;
+     if(p.wall||p.actorClearance<=65||p.shield!==1.8||!p.livesUnchanged||(p.strictAvailable&&(p.bulletClearance<65||p.actorClearance<90||p.enemyClearance<160)))
+      issues.push({kind,mapSize,seed,error:'contested Survival fallback',p});
+    }
     if(x.contested){
      stats.contestedCases++;
      if(x.contested.resumed)stats.contestedRecovered++;
@@ -134,6 +158,8 @@ try{
  assert.deepEqual(issues.slice(0,10),[],'team spawn/vehicle garage/respawn errors');
  assert.equal(stats.cases,216);
  assert.equal(stats.contestedCases,72);
+ assert.equal(stats.survivalContestedCases,108);
+ assert.ok(stats.survivalStrictAvailable>0,'expanded search finds strictly safe off-center sites');
  console.log('TEAM_FORWARD_BAYS_SEED_MATRIX_PASS');
 }finally{
  await browser.close();
