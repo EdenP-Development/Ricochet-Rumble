@@ -139,6 +139,41 @@ try{
    assert.notEqual(await page.evaluate(()=>window.__pagedQA.match),prior,'explicit retry deploys '+id);
   }finally{release();await page.unroute(pattern,handler);}
  }
+ // A selection change cancels CTF; an explicit re-request adopts the in-flight fetch.
+ for(const scenario of ['change-selection','reopen-retry']){
+  await page.reload();await page.locator('button[data-action="modes"]').click();
+  const prior=await page.evaluate(()=>window.__pagedQA.match);
+  let release,requested,count=0;
+  const gate=new Promise(ok=>{release=ok}),seen=new Promise(ok=>{requested=ok});
+  const pattern='**/ctf-rules.js',handler=async route=>{count++;requested();await gate;await route.continue();};
+  await page.route(pattern,handler);
+  try{
+   await page.locator('[data-mode-id="ctf"]').click();await page.locator('.mode-deploy').click();await seen;
+   assert.equal(await page.locator('.mode-deploy').textContent(),'LOADING…');
+   await page.locator('.mode-deploy').click();
+   if(scenario==='change-selection'){
+    await page.locator('[data-mode-id="cqc"]').click();
+    assert.equal(await page.locator('.mode-deploy').textContent(),'DEPLOY');
+   }else{
+    await page.locator('#panel button[data-action="modes-back"]').click();
+    await page.locator('button[data-action="modes"]').click();
+    await page.locator('[data-mode-id="ctf"]').click();await page.locator('.mode-deploy').click();
+   }
+   release();await page.waitForFunction(()=>!!window.SectorCtfAI);
+   await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
+   assert.equal(count,1,'duplicate requests share one module fetch');
+   if(scenario==='change-selection'){
+    assert.equal(await page.evaluate(()=>window.__pagedQA.match),prior);
+    await page.locator('.mode-deploy').click();
+    assert.equal(await page.evaluate(()=>window.__pagedQA.config.matchModeId),'cqc');
+   }else{
+    await page.waitForFunction(()=>window.__pagedQA.mode==='solo'&&document.querySelector('#menu').classList.contains('hidden'));
+    assert.equal(await page.evaluate(()=>window.__pagedQA.config.ctfExercise),true);
+   }
+   assert.notEqual(await page.evaluate(()=>window.__pagedQA.match),prior);
+  }finally{release();await page.unroute(pattern,handler);}
+ }
+ console.log('PAGED_LATEST_INTENT_PASS: loading feedback, deduplicated fetch, selection cancel and in-flight retry');
  console.log('PAGED_LAZY_CANCEL_PASS: CTF and Daily stale requests cancelled, explicit retry works');
  console.log('PAGED_PRODUCTION_ACTIONS_PASS '+JSON.stringify(launches));
  assert.deepEqual(errors,[]);

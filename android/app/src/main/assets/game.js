@@ -176,6 +176,7 @@ function mountPagedModes(screen,items=SOLO_MODE_TILES){
  const model=window.SectorMenuPages.create(items,4),grid=screen.querySelector('.mode-tile-grid'),dots=screen.querySelector('.mode-page-dots');
  const prev=screen.querySelector('[data-page-step="-1"]'),next=screen.querySelector('[data-page-step="1"]'),deploy=screen.querySelector('.mode-deploy');
  let gesture=null,ignoreClickUntil=0;
+ function cancelSelectionLoad(){if(pendingModeLaunch?.screen===screen&&pendingModeLaunch.id==='ctf')clearModeLaunch(pendingModeLaunch);}
  function render(){
   const s=model.snapshot(),active=items.find(i=>i.id===s.selected);
   grid.replaceChildren();
@@ -191,11 +192,12 @@ function mountPagedModes(screen,items=SOLO_MODE_TILES){
   screen.querySelector('.mode-selected-title').textContent=active?.title||'NO MODES';
   screen.querySelector('.mode-selected-detail').textContent=active?.detail||'';
   deploy.disabled=!active;
+  deploy.textContent=pendingModeLaunch?.screen===screen&&pendingModeLaunch.id===active?.id?'LOADING…':'DEPLOY';
  }
- function page(delta){if(delta===-1?model.previous():model.next()){render();audioCue('ui-select');return true;}return false;}
- grid.addEventListener('click',e=>{const b=e.target.closest('button[data-mode-id]');if(!b||performance.now()<ignoreClickUntil)return;if(model.select(b.dataset.modeId)){render();grid.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});audioCue('ui-select');}});
+ function page(delta){if(delta===-1?model.previous():model.next()){cancelSelectionLoad();render();audioCue('ui-select');return true;}return false;}
+ grid.addEventListener('click',e=>{const b=e.target.closest('button[data-mode-id]');if(!b||performance.now()<ignoreClickUntil)return;if(model.select(b.dataset.modeId)){if(b.dataset.modeId!=='ctf')cancelSelectionLoad();render();grid.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});audioCue('ui-select');}});
  prev.addEventListener('click',()=>page(-1));next.addEventListener('click',()=>page(1));
- dots.addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b&&model.go(Number(b.dataset.page))){render();audioCue('ui-select');}});
+ dots.addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b&&model.go(Number(b.dataset.page))){cancelSelectionLoad();render();audioCue('ui-select');}});
  grid.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0)gesture={id:e.pointerId,x:e.clientX,y:e.clientY};});
  grid.addEventListener('pointerup',e=>{if(gesture?.id!==e.pointerId)return;const d=window.SectorMenuPages.swipeDirection(e.clientX-gesture.x,e.clientY-gesture.y);gesture=null;if(d){ignoreClickUntil=performance.now()+350;page(d);}});
  grid.addEventListener('pointercancel',()=>{gesture=null;});grid.addEventListener('pointerleave',()=>{gesture=null;});
@@ -205,20 +207,24 @@ function mountPagedModes(screen,items=SOLO_MODE_TILES){
 }
 function openModes(){setPanel(document.getElementById('modes-paged-template').innerHTML);mountPagedModes(panel.querySelector('.mode-paged-screen'));}
 function currentModeScreen(screen){return !!screen&&screen===panel.querySelector('.mode-screen')&&!menu.classList.contains('hidden');}
+let pendingModeLaunch=null;
+function clearModeLaunch(intent){if(pendingModeLaunch!==intent)return false;pendingModeLaunch=null;const b=intent?.screen?.querySelector('.mode-deploy');if(b)b.textContent='DEPLOY';return true;}
+function requestModeLaunch(id){clearModeLaunch(pendingModeLaunch);const intent={id,screen:panel.querySelector('.mode-screen')};pendingModeLaunch=intent;if(id==='ctf'){const b=intent.screen?.querySelector('.mode-deploy');if(b)b.textContent='LOADING…';}return intent;}
+function finishModeLoad(id,retry,error){const intent=pendingModeLaunch;if(intent?.id!==id)return;const valid=currentModeScreen(intent.screen);clearModeLaunch(intent);if(valid){if(error)notice(error);else retry();}}
 let loadingForwardBay=false;
 let loadingCtf=false;
 function launchCtfExercise(){
  if(window.SectorFlags&&window.SectorForwardBays&&window.SectorCtfAI)return newMatch('ctf');
+ requestModeLaunch('ctf');
  if(loadingCtf)return false;
  loadingCtf=true;
- const requestedScreen=panel.querySelector('.mode-screen');
  const load=(src,done)=>{
   const tag=document.createElement('script');tag.src=src;
-  tag.onload=done;tag.onerror=()=>{loadingCtf=false;if(currentModeScreen(requestedScreen))notice('CTF FILE UNAVAILABLE');};
+  tag.onload=done;tag.onerror=()=>{loadingCtf=false;finishModeLoad('ctf',null,'CTF FILE UNAVAILABLE');};
   document.head.appendChild(tag);
  };
  const done=()=>{loadingCtf=false;
-  if(currentModeScreen(requestedScreen))launchCtfExercise();
+  finishModeLoad('ctf',launchCtfExercise);
  };
  const rulesReady=()=>window.SectorCtfAI?done():load('ctf-ai.js',done);
  const baysReady=()=>window.SectorFlags?rulesReady():load('ctf-rules.js',rulesReady);
@@ -228,12 +234,12 @@ function launchCtfExercise(){
 }
 function launchForwardBayExercise(){
  if(window.SectorForwardBays)return newMatch('forwardbay');
+ requestModeLaunch('forwardbay');
  if(loadingForwardBay)return false;
  loadingForwardBay=true;
- const requestedScreen=panel.querySelector('.mode-screen');
  const tag=document.createElement('script');tag.src='forward-bays.js';
- tag.onload=()=>{loadingForwardBay=false;if(currentModeScreen(requestedScreen))launchForwardBayExercise();};
- tag.onerror=()=>{loadingForwardBay=false;if(currentModeScreen(requestedScreen))notice('FORWARD BAY MODULE UNAVAILABLE');};
+ tag.onload=()=>{loadingForwardBay=false;finishModeLoad('forwardbay',launchForwardBayExercise);};
+ tag.onerror=()=>{loadingForwardBay=false;finishModeLoad('forwardbay',null,'FORWARD BAY MODULE UNAVAILABLE');};
  document.head.appendChild(tag);return false;
 }
 // Lazy-load Daily Sector only when explicitly chosen. Ordinary Quick Play,
@@ -244,12 +250,12 @@ function launchDailySector(){
   if(!options){notice('DAILY SECTOR UTC DATE IS UNAVAILABLE');return false;}
   return newMatch('daily',options);
  }
+ requestModeLaunch('daily');
  if(dailyScriptLoading)return false;
  dailyScriptLoading=true;
- const requestedScreen=panel.querySelector('.mode-screen');
  const script=document.createElement('script');script.src='daily-sector.js';
- script.onload=()=>{dailyScriptLoading=false;if(!currentModeScreen(requestedScreen))return;launchDailySector();};
- script.onerror=()=>{dailyScriptLoading=false;if(currentModeScreen(requestedScreen))notice('DAILY SECTOR MODULE UNAVAILABLE');};
+ script.onload=()=>{dailyScriptLoading=false;finishModeLoad('daily',launchDailySector);};
+ script.onerror=()=>{dailyScriptLoading=false;finishModeLoad('daily',null,'DAILY SECTOR MODULE UNAVAILABLE');};
  document.head.appendChild(script);return false;
 }
 let pendingRestoreText='';
@@ -1550,6 +1556,7 @@ function refreshHUD(){refreshHudModeChip();refreshHudScoreAccents();const me=mod
  const resultExit=document.getElementById('results-menu');if(resultExit)resultExit.textContent=lanSpectating?'LEAVE ROOM':'MAIN MENU';
 }
 function newMatch(which,dailyOptions=null){
+ clearModeLaunch(pendingModeLaunch);
  const practiceLaunch=which==='practice';
  // Practice is a disposable field, not a settings change. Do not rewrite a
  // player's saved rotation or settings just for entering training.
