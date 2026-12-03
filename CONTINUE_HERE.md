@@ -1,5 +1,8 @@
 # Sector Rebound — CONTINUE HERE
 
+> **2026-12-03 B1-MENU-05 activation:** Touch/landscape gate d951c32 [CI 46856519337](https://github.com/EdenP-Development/Ricochet-Rumble/actions/runs/46856519337) PASS. 8a6823c enables paged Solo UI in web and Android, loads menu-pages.js, removes CTF experimental display labels, adds CTF help and fixes utility grid specificity. 0bf3915 migrates seven active CTF/team suites; 2c170b837046fd804c2ea3cddecda0d8085ad36e updates remaining active browser asset allowlists and actual menu entry test. Exact-head CI pending; intermediate commits may fail old fixtures. Old inactive template retained temporarily for historical source contracts; audit and retire after migration, update inactive tests before re-enabling. No gameplay/progression/LAN changes. Next inspect exact CI, verify all four actual Deploy paths and utilities, portrait bounds, focus/swipe suppression and packaged Android asset parity. Physical playtest and central hub sync outstanding. No merge/sign/release.
+
+
 > **2026-12-02 B1-MENU-04:** Direct paged menu browser acceptance 3f918ea [CI 46798108249](https://github.com/EdenP-Development/Ricochet-Rumble/actions/runs/46798108249) PASS, including actual staged CTF deploy and five viewport action geometry checks. Candidate d951c329513b78a40892c6818abb768ade1e6a7e adds Chromium CDP touchscreen swipe and strict landscape vertical action visibility checks; exact-head CI pending. Legacy menu still active. Next fix any touch/layout issues, activate paged menu and update affected launch selectors/allowlists, CTF labels/help; verify existing modes and CTF launch/rematch. Portrait vertical clipping and physical Android still pending. No merge/sign/release. Hub sync outstanding.
 
 
