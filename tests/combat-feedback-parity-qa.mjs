@@ -24,7 +24,7 @@ function hooks(){
     const v=state.vehicles[t.vehicleId];
     v.type=kind;v.armor=vehicleDef(v).armor;
    }
-   lastRemoteFxId=0;lastAudioCue.clear();
+   lastRemoteFxId=0;lastAudioCue.clear();sfxVolume=100;particles=[];
    damagePulse=0;screenKick=0;
    window.__audioStarts=0;
    return {tanks:state.tanks.length,kind};
@@ -40,15 +40,15 @@ function hooks(){
    window.RR.nativeMessage(pkt);
    const first={pulse:damagePulse,kick:screenKick,
     heard:[...lastAudioCue.keys()],audioStarts:window.__audioStarts,
-    lastRemoteFxId};
+    lastRemoteFxId,particles:particles.length};
    window.RR.nativeMessage(pkt);
    return {...first,duplicatesSilent:window.__audioStarts===first.audioStarts,
-    duplicateEventId:lastRemoteFxId};
+    duplicateEventId:lastRemoteFxId,duplicateParticles:particles.length===first.particles};
   }
  };
 }
 const injected=source.replace(end,'\n('+hooks.toString()+')();\n})();');
-const allow=new Set(['index.html','style.css','game.js','scored-match.js',
+const allow=new Set(['menu-pages.js','music-runtime.js','lan-room.js','lan-series.js','index.html','style.css','game.js','scored-match.js',
  'forward-bays.js','dossier.js','save-backup.js','ctf-rules.js','ctf-ai.js','daily-sector.js']);
 const server=http.createServer((req,res)=>{
  const file=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
@@ -91,12 +91,14 @@ try{
    assert.ok(bounce.audioStarts>0,weapon+' sound oscillator actually starts');
    assert.equal(bounce.pulse,0,'bounce does not signal direct damage');
    assert.equal(bounce.duplicatesSilent,true,'duplicate snapshot does not replay bounce');
+   assert.ok(bounce.particles>0&&bounce.duplicateParticles,'bounce particles delivered exactly once');
    cases.push({viewport,weapon,event:'bounce',passed:true});
    await setup();
    const noSound=await event('bounce',1,false,false);
    assert.ok(!noSound.heard.includes('ricochet')&&!noSound.audioStarts,
     weapon+' respects SFX OFF');
    cases.push({viewport,weapon,event:'bounce-muted',passed:true});
+   assert.ok(noSound.particles>0,'muting sound does not suppress visual feedback');
    if(weapon==='pilot'){
     await setup();
     const hit=await event('hit');

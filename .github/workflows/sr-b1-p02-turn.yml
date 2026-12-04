@@ -44,6 +44,7 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node tests/music-browser.mjs
           node tests/music-game-browser.mjs
+          node tests/combat-feedback-parity-qa.mjs
           node tests/sr-b1-p01-event-hud.mjs
           node tests/sr-b1-p01-ctf-event.mjs
           node tests/paged-menu-browser.mjs
