@@ -5,7 +5,8 @@
 const groups=Object.freeze({
  'sr.menu.fieldgrid':'menu','sr.menu.sector-online':'menu',
  'sr.prep.rearm-reload':'prep','sr.combat.ricochet-protocol':'combat',
- 'sr.combat.zero-clearance':'combat','sr.combat.crossfire':'combat'
+ 'sr.combat.zero-clearance':'combat','sr.combat.tactical-surge':'combat',
+ 'sr.results.aftermath':'results'
 });
 function approvedMusicEntries(input) {
  const seen=new Set();
@@ -32,11 +33,11 @@ function createMusicPolicy(manifest) {
   const seen = new Set();
   const entries = (Array.isArray(manifest) ? manifest : []).filter(t => {
     if (!t || typeof t.id !== 'string' || !t.id.trim() || seen.has(t.id) ||
-        !['menu','prep','combat'].includes(t.group) || t.approved !== true ||
+        !['menu','prep','combat','results'].includes(t.group) || t.approved !== true ||
         typeof t.src !== 'string' || !t.src.trim()) return false;
     seen.add(t.id); return true;
   }).map(t => ({id:t.id,group:t.group,src:t.src}));
-  const groups = {home:'menu',help:'menu',dossier:'menu',hangar:'prep',setup:'prep',lobby:'prep',match:'combat',spectator:'combat'};
+  const groups = {home:'menu',help:'menu',dossier:'menu',hangar:'prep',setup:'prep',lobby:'prep',match:'combat',spectator:'combat',result:'results'};
   function reconcile() {
     const group = groups[context];
     const available = group ? entries.filter(t => t.group === group && !failed.has(t.id)) : [];
@@ -57,7 +58,8 @@ function createMusicPolicy(manifest) {
       track = null; return [{type:'stop',generation:++generation}];
     }
     const previous = last.get(group);
-    const next = available.find(t => t.id !== previous) || available[0];
+    const previousIndex = available.findIndex(t => t.id === previous);
+    const next = available[(previousIndex + 1) % available.length];
     last.set(group,next.id);
     track = {id:next.id,paused:false};
     return [{type:'replace',id:next.id,src:next.src,volume,generation:++generation}];

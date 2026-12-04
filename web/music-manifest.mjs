@@ -3,7 +3,8 @@
 const groups=Object.freeze({
  'sr.menu.fieldgrid':'menu','sr.menu.sector-online':'menu',
  'sr.prep.rearm-reload':'prep','sr.combat.ricochet-protocol':'combat',
- 'sr.combat.zero-clearance':'combat','sr.combat.crossfire':'combat'
+ 'sr.combat.zero-clearance':'combat','sr.combat.tactical-surge':'combat',
+ 'sr.results.aftermath':'results'
 });
 export function approvedMusicEntries(input) {
  const seen=new Set();
