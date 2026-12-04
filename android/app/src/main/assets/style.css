@@ -4317,3 +4317,32 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 .combat-event.secondary{border-color:#738d9b;color:#aac5d0}
 .combat-event.hidden{display:none}
 .game-screen:has(#solo-watch-bar:not(.hidden)) .combat-event,.game-screen:has(#spectator-status:not(.hidden)) .combat-event{display:none}
+
+/* SR-A05: compact independent soundtrack volume control. */
+#menu #panel .mission-toggle-group .music-volume-control{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;padding:4px 0}
+#menu #panel .music-volume-control span{display:flex;justify-content:space-between;gap:8px;font-size:10px}
+#menu #panel .music-volume-control input{width:100%;min-height:28px;accent-color:#57d9e5;margin:0}
+#menu #panel .music-volume-control input:disabled{opacity:.45}
+
+/* B1-MENU-02: independent paged tile layout; legacy template untouched. */
+#menu #panel .mode-paged-screen{gap:clamp(4px,1dvh,10px)}
+#menu .mode-page-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;min-width:0}
+#menu .mode-tile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;touch-action:pan-y;user-select:none}
+#menu #panel .mode-tile-grid button.mode-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;width:100%;max-width:124px;aspect-ratio:1;min-height:44px;padding:5px;margin:auto;border:1px solid #45616c;border-radius:5px;background:#203640;color:#e6f1f2;text-align:center;font-size:clamp(10px,1.5vw,14px);line-height:1.1}
+#menu #panel .mode-tile-grid button.mode-tile[aria-pressed="true"]{border-color:#9bc7dc;background:#294958;box-shadow:inset 0 0 0 1px #9bc7dc}
+#menu .mode-tile .sr-ui-icon{width:clamp(22px,5dvh,42px);height:clamp(22px,5dvh,42px);color:var(--mode-accent,#b3c9ec)}
+#menu .mode-page-nav>button{min-width:44px;min-height:44px;padding:0;font-size:24px}
+#menu .mode-page-nav>button:disabled{opacity:.35}
+#menu .mode-page-dots{display:flex;justify-content:center;gap:4px;min-height:24px}
+#menu #panel .mode-page-dots button{width:44px;min-height:24px;padding:0;background:transparent;border:0}
+#menu .mode-page-dots button:before{content:'';display:block;width:18px;height:5px;border-radius:5px;background:#465d68;margin:auto}
+#menu .mode-page-dots button[aria-current="page"]:before{background:#a8d4e6}
+#menu .mode-selected{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 9px;border:1px solid #45616c;border-radius:5px;background:#1a303c}
+#menu .mode-selected>div{min-width:0;display:flex;flex-direction:column;gap:3px}
+#menu .mode-selected strong{font-size:clamp(12px,1.7vw,16px)}
+#menu .mode-selected small{font-size:clamp(10px,1.3vw,12px);color:#b8cdd4}
+#menu #panel .mode-deploy{min-height:44px;min-width:88px}
+#menu #panel .mode-paged-utilities{grid-template-columns:repeat(3,minmax(0,1fr))}
+#menu .mode-paged-screen:has(.bay-exercise-fold[open]) :is(.mode-page-nav,.mode-page-dots,.mode-selected,.mode-secondary-actions){display:none}
+@media(max-width:480px){#menu .mode-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:390px) and (min-width:481px){#menu #panel .mode-tile-grid button.mode-tile{max-width:82px}#menu .mode-page-dots{min-height:20px}#menu #panel .mode-page-dots button{min-height:20px}}

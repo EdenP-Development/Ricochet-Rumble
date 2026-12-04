@@ -12,7 +12,7 @@ const hooked=source.replace(ending,
  +"for(const v of state.vehicles)if(v.occupant===0)v.occupant=-1;},"
  +"stepOnce(){const old=paused;paused=false;step(1/60);paused=old;refreshHUD();},"
  +"timeout(){for(let i=0;i<36;i++)applyCtf(window.SectorFlags.tick(state.ctf,ctfActors(),10));finishCtf();refreshHUD();}};\n})();");
-const allowed=new Set(['index.html','style.css','game.js','ctf-rules.js','ctf-ai.js','forward-bays.js','daily-sector.js','scored-match.js','save-backup.js','dossier.js']);
+const allowed=new Set(['menu-pages.js','index.html','style.css','game.js','music-runtime.js','ctf-rules.js','ctf-ai.js','forward-bays.js','daily-sector.js','scored-match.js','save-backup.js','dossier.js']);
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
  if(!allowed.has(name)){res.writeHead(404);res.end();return}
@@ -27,17 +27,18 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'load'});
  await page.locator('button[data-action="modes"]').click();
- assert.equal(await page.locator('.mode-grid button').count(),4);
- await page.locator('.bay-exercise-fold summary').click();
- assert.equal(await page.locator('button[data-action="ctf"]').isVisible(),true);
+ assert.equal(await page.locator('.mode-tile-grid button').count(),4);
+
+ assert.equal(await page.locator('button[data-mode-id="ctf"]').isVisible(),true);
  const priorDossier=await page.evaluate(()=>localStorage.getItem('rr-dossier-v1'));
- await page.locator('button[data-action="ctf"]').click();
+ await page.locator('button[data-mode-id="ctf"]').click();
+ await page.locator('.mode-deploy').click();
  await page.waitForFunction(()=>window.__ctfQA.state?.ctf&&document.querySelector('#menu').classList.contains('hidden'),null,{timeout:15000});
  const start=await page.evaluate(()=>({id:window.__ctfQA.state.matchId,seed:window.__ctfQA.state.mazeSeed,
   flags:window.__ctfQA.state.ctf.flags,config:window.__ctfQA.state.config}));
  assert.equal(start.config.ctfExercise,true);assert.equal(start.config.forwardBayExercise,true);
  assert.equal(start.config.botCount,3);assert.equal(start.flags.length,2);
- assert.equal((await page.locator('#mode-label').textContent()).trim(),'CAPTURE THE FLAG · TEST');
+ assert.equal((await page.locator('#mode-label').textContent()).trim(),'CAPTURE THE FLAG');
  assert.equal(await page.locator('#ctf-status').isVisible(),true);
  assert.match(await page.locator('#ctf-status').textContent(),/EXIT VEHICLE TO GRAB FLAG/);
  assert.equal(await page.evaluate(()=>window.__ctfQA.exit()),true,'real pilot exit');

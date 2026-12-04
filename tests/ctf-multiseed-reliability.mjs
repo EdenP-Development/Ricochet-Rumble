@@ -103,8 +103,8 @@ window.__ctfNaturalQA={
 };
 })();`;
 const instrumented=source.replace(ending,hook);
-const allowed=new Set(['index.html','style.css','game.js','ctf-rules.js','ctf-ai.js',
- 'forward-bays.js','daily-sector.js','dossier.js','save-backup.js','scored-match.js']);
+const allowed=new Set(['menu-pages.js','index.html','style.css','game.js','ctf-rules.js','ctf-ai.js',
+ 'forward-bays.js','daily-sector.js','dossier.js','save-backup.js','scored-match.js','music-runtime.js','lan-room.js','lan-series.js']);
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
  if(!allowed.has(name)){res.writeHead(404);res.end();return;}
@@ -124,8 +124,9 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'load'});
  // The CTF modules are intentionally lazy-loaded only when selecting CTF.
  await page.locator('button[data-action="modes"]').click();
- await page.locator('.bay-exercise-fold summary').click();
- await page.locator('button[data-action="ctf"]').click();
+
+ await page.locator('button[data-mode-id="ctf"]').click();
+ await page.locator('.mode-deploy').click();
  await page.waitForFunction(()=>!!window.SectorCtfAI&&!!window.SectorFlags&&!!window.__ctfNaturalQA.state.ctf);
  for(const c of cases){
   const start=await page.evaluate(c=>window.__ctfNaturalQA.begin(c.seed,c.mapSize),c);

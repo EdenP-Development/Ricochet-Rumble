@@ -49,7 +49,48 @@ function install(){
      // still need physical separation even when non-solid at rest.
      if(d<50&&(!closePair||d<closePair.d))closePair={a:a.id,b:b.id,d};
     }
-    result={seed,mapSize,kind,hasBays:!!state.forwardBays,
+    // Probe a destroyed neutral slot against live actors and all other vehicles.
+    const victim=starting.find(v=>!bays.some(b=>b.vehicleId===v.id));
+    let replacement=null;
+    if(victim){
+     victim.armor=0;
+     const others=state.vehicles.filter(v=>v.id!==victim.id&&v.armor>0);
+     const site=replacementVehicleSite(victim,others,state.tanks);
+     if(site){
+      const probe={...victim,x:site[0],y:site[1]};
+      replacement={...measure(probe),nearestVehicle:Math.min(...others.map(v=>Math.hypot(v.x-probe.x,v.y-probe.y)))};
+     }
+    }
+    // Independently enumerate the same bounded local search domain, then
+    // verify recovery never rejects a valid alternate after the preferred slot fails.
+    const garageRecovery=bays.map(b=>{
+     const v=state.vehicles[b.vehicleId],others=state.vehicles.filter(o=>o.id!==v.id&&o.armor>0);
+     const {x,y}=b.parking,offsets=[[0,0],[-44,0],[0,-44],[0,44],[44,0],[-44,-44],[-44,44],[44,-44],[44,44],[-88,0],[0,88],[0,-88],[88,0]];
+     const candidates=offsets.map(([dx,dy])=>[x+dx,y+dy]);
+     for(let row=0;row<mazeGrid.rows;row++)for(let col=0;col<mazeGrid.cols;col++)candidates.push([(col+.5)*mazeGrid.cell,(row+.5)*mazeGrid.cell]);
+     const baseValid=([px,py])=>Math.hypot(px-b.x,py-b.y)<=220&&!blocked(px,py,24)&&others.every(o=>Math.hypot(px-o.x,py-o.y)>=58);
+     const available=candidates.filter(baseValid);
+     // Synthetic occupancy probes; do not mutate actual actors or match state.
+     const probes=[state.tanks,[{x,y}],available.map(([x,y])=>({x,y})),[]];
+     return probes.map((actors,i)=>{
+      const eligible=available.filter(([px,py])=>actors.every(t=>Math.hypot(t.x-px,t.y-py)>=180));
+      const site=replacementVehicleSite(v,others,actors);
+      const valid=!!site&&baseValid(site)&&actors.every(t=>Math.hypot(t.x-site[0],t.y-site[1])>=180);
+      const oldSite=vehicleSite(x,y,others,actors);
+      const oldAccepted=!!oldSite&&baseValid(oldSite)&&actors.every(t=>Math.hypot(t.x-oldSite[0],t.y-oldSite[1])>=180);
+      return {probe:i,eligible:eligible.length,found:!!site,valid,oldAccepted};
+     });
+    }).flat();
+    const limit=vehicleLimit(mapSize,state.tanks.length,false);
+    if(vehicleLimit('small',6,false)!==9||vehicleLimit('large',6,true)!==10)throw Error('full roster/LAN cap mismatch');
+    const lanLimit=vehicleLimit(mapSize,state.tanks.length,true);
+    for(let k=0;k<limit+2;k++)deployVehicle();
+    const saturatedCount=state.vehicles.length;
+    const atCap=saturatedCount===limit;
+    const capBlocks=atCap?!deployVehicle():null;
+    // Destroyed slots reserve capacity even when active count falls below cap.
+    const destroyedSlotBlocks=atCap?!deployVehicle():null;
+    result={seed,mapSize,kind,replacement,garageRecovery,limit,lanLimit,saturatedCount,atCap,capBlocks,destroyedSlotBlocks,hasBays:!!state.forwardBays,
      garages,neutral,drop,secondDrop,deployed,deployedAgain,
      initialVehicleCount:before,finalVehicleCount:state.vehicles.length,closePair};
    }finally{state=original;mode=wasMode;setArena(0,original.mazeSeed,original.config.mapSize);}
@@ -58,8 +99,8 @@ function install(){
  };
 }
 const game=source.replace(ending,'\n('+install.toString()+')();\n})();');
-const allowed=new Set(['index.html','style.css','game.js','forward-bays.js','ctf-rules.js',
- 'ctf-ai.js','scored-match.js','dossier.js','save-backup.js','daily-sector.js']);
+const allowed=new Set(['menu-pages.js','index.html','style.css','game.js','forward-bays.js','ctf-rules.js',
+ 'ctf-ai.js','scored-match.js','dossier.js','save-backup.js','daily-sector.js','music-runtime.js','lan-room.js','lan-series.js']);
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
  if(!allowed.has(name)){res.writeHead(404);res.end();return;}
@@ -73,22 +114,38 @@ const errors=[],failures=[],cases=[],stats={cases:0,teamCases:0,ffaCases:0,
  neutralGapHistogram:{},dropGapHistogram:{},secondGapHistogram:{},
  worstNeutralGap:0,worstDropGap:0,worstSecondGap:0,
  neutralWithinTwo:0,dropsWithinTwo:0,neutralTooClose:0,dropTooClose:0,
- vehicleOverlapCount:0};
+ vehicleOverlapCount:0,replacementCount:0,replacementDeferred:0,garageProbes:0,garageRecovered:0,garageDeferred:0,garageFalseDeferralsFixed:0};
 const bump=(key,n)=>{const bucket=String(n);stats[key][bucket]=(stats[key][bucket]||0)+1;};
 try{
  const page=await browser.newPage({viewport:{width:740,height:360}});
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'load'});
  await page.locator('button[data-action="modes"]').click();
- await page.locator('.bay-exercise-fold summary').click();
- await page.locator('button[data-action="ctf"]').click();
+
+ await page.locator('button[data-mode-id="ctf"]').click();
+ await page.locator('.mode-deploy').click();
  await page.waitForFunction(()=>!!window.__vehicleRouteQA&&!!window.SectorForwardBays);
  const modes=['teams','coop','scored_tdm','ctf','ffa'];
  for(const kind of modes)for(const mapSize of ['small','standard','large'])for(let seed=1;seed<=30;seed++){
   const x=await page.evaluate(v=>window.__vehicleRouteQA.sample(v.seed,v.mapSize,v.kind),{seed,mapSize,kind});
   stats.cases++;cases.push(x);
+  for(const p of x.garageRecovery){
+   stats.garageProbes++;
+   if(p.found)stats.garageRecovered++;else stats.garageDeferred++;
+   if(p.found&&!p.oldAccepted)stats.garageFalseDeferralsFixed++;
+   if(p.found!==!!p.eligible||(p.found&&!p.valid))failures.push({seed,mapSize,kind,problem:'garage replacement candidate search',p});
+  }
   if(x.closePair){stats.vehicleOverlapCount++;failures.push({seed,mapSize,kind,problem:'overlap',pair:x.closePair});}
   const isTeam=kind!=='ffa';
+  const expectedLimit={small:8,standard:10,large:12}[mapSize];
+  if(x.limit!==expectedLimit||x.lanLimit!==Math.min(expectedLimit,10)||x.saturatedCount>x.limit||(x.atCap&&(!x.capBlocks||!x.destroyedSlotBlocks)))failures.push({seed,mapSize,kind,problem:'vehicle slot limit',limit:x.limit,count:x.saturatedCount});
+  if(x.replacement){
+   stats.replacementCount++;
+   const p=x.replacement;
+   if(p.wall||p.nearestVehicle<150||p.nearestActor<180||
+      (isTeam&&(p.gap>2||p.distances.some(d=>d<3))))
+    failures.push({seed,mapSize,kind,problem:'unsafe destroyed vehicle replacement',p});
+  }else stats.replacementDeferred++;
   if(!isTeam){stats.ffaCases++;
    if(x.hasBays||x.garages.length||x.neutral.length!==3)failures.push({seed,mapSize,kind,problem:'FFA leaked team vehicle rules'});
    if(x.drop)stats.ffaDrops++;
@@ -120,6 +177,9 @@ try{
  assert.deepEqual(errors,[],'no browser exceptions');
  assert.deepEqual(failures.slice(0,12),[],'no vehicle overlaps or missing team reserve');
  assert.equal(stats.cases,450,'30 seeds * 3 map sizes * 5 match types');
+ assert.equal(stats.garageProbes,2880,'four occupancy probes per garage across 360 team setups');
+ assert.ok(stats.garageFalseDeferralsFixed>0,'exercise real alternate-site improvement');
+ assert.ok(stats.garageDeferred>0&&stats.garageRecovered>0,'both recovery and deferral exercised');
  if(process.env.VEHICLE_BALANCE_ENFORCE==='1'){
   assert.equal(stats.worstNeutralGap<=2,true,'neutral mech remains within two corridor steps of equal-access');
   assert.equal(stats.neutralTooClose,0,'neutral reserve never placed within 3 corridor steps of a base');

@@ -150,6 +150,29 @@
 
  </section>
 </template>
+<template id="modes-paged-template">
+ <section class="mode-screen mode-paged-screen" aria-label="Choose a game mode">
+  <header class="mode-head">
+   <div class="mode-header-copy"><div class="eyebrow">SOLO PLAY</div><h2>CHOOSE <span>MODE</span></h2><p>Every match generates a new arena.</p></div>
+   <canvas id="menu-preview" class="mode-vehicle-preview" width="240" height="110" aria-hidden="true"></canvas>
+   <button type="button" class="mode-back" data-action="modes-back" aria-label="Back to main menu">← BACK</button>
+  </header>
+  <div class="mode-page-nav" aria-label="Game mode pages">
+   <button type="button" data-page-step="-1" aria-label="Previous page">‹</button>
+   <div class="mode-tile-grid" aria-label="Select mission"></div>
+   <button type="button" data-page-step="1" aria-label="Next page">›</button>
+  </div>
+  <div class="mode-page-dots" aria-label="Page navigation"></div>
+  <div class="mode-selected" aria-live="polite"><div><strong class="mode-selected-title"></strong><small class="mode-selected-detail"></small></div><button type="button" class="mode-deploy">DEPLOY</button></div>
+  <div class="mode-secondary-actions mode-paged-utilities">
+   <button type="button" data-action="custom"><strong>CUSTOM</strong><span>YOUR RULES</span></button>
+   <button type="button" class="practice-launch" data-action="practice" aria-label="Start a solo practice field without bots or recorded progress"><strong>PRACTICE</strong><span>NO BOTS · NO RECORD</span></button>
+   <button type="button" class="daily-launch" data-action="daily"><strong>DAILY SECTOR</strong><span>DAILY MAP · LOCAL BEST</span></button>
+  </div>
+  <details class="bay-exercise-fold"><summary><span class="bay-fold-label">FIELD EXERCISES · EXPERIMENTAL</span><span class="bay-return-label">← BACK TO CORE MODES</span></summary><button type="button" class="bay-exercise-launch" data-action="forwardbay"><span class="bay-exercise-icon" aria-hidden="true"><svg class="sr-ui-icon"><use href="#sr-icon-depot"/></svg></span><span class="bay-exercise-copy"><strong>FORWARD BAYS</strong><small>2 TEAMS · VEHICLE DEPOTS</small></span><span class="bay-exercise-arrow" aria-hidden="true">›</span></button></details>
+
+ </section>
+</template>
 <template id="help-template">
  <section class="help-screen" aria-label="How to play Sector Rebound">
   <header class="help-head"><div><div class="eyebrow">NEW TO THE ARENA?</div><h2>HOW TO <span>PLAY</span></h2></div><button type="button" class="screen-back" data-action="help-back">← BACK</button></header>
@@ -159,7 +182,7 @@
    <article><span class="help-glyph" aria-hidden="true">◆</span><div><h3>03 · SURVIVE</h3><p>Your vehicle protects you. If it breaks, keep fighting on foot.</p></div></article>
    <article><span class="help-glyph" aria-hidden="true">▣</span><div><h3>04 · FIND YOUR WAY</h3><p>Each match generates a new maze. The radar helps you spot nearby threats.</p></div></article>
   </div>
-  <details class="help-more"><summary>MORE CONTROLS &amp; TACTICS</summary><div><p><strong>FIRE CONTROLS</strong> Default: hold and drag FIRE to aim, then release for one shot. Auto fire and hold-to-fire are optional in Settings. Vehicle shells preview one bounce; pilot sidearms stop at walls.</p><p><strong>VEHICLES</strong> Turn with MOVE or drag FIRE for precise rotation, then release to shoot. Find an empty vehicle and tap ENTER when close. Shells return as fired rounds expire.</p><p><strong>SCORING</strong> In scored modes, KOs decide the winner. The clock shows time remaining. In Survival, the ♥ shows remaining lives.</p></div></details>
+  <details class="help-more"><summary>MORE CONTROLS &amp; TACTICS</summary><div><p><strong>FIRE CONTROLS</strong> Default: hold and drag FIRE to aim, then release for one shot. Auto fire and hold-to-fire are optional in Settings. Vehicle shells preview one bounce; pilot sidearms stop at walls.</p><p><strong>VEHICLES</strong> Turn with MOVE or drag FIRE for precise rotation, then release to shoot. Find an empty vehicle and tap ENTER when close. Shells return as fired rounds expire.</p><p><strong>SCORING</strong> In scored combat modes, KOs decide the winner. In Capture the Flag, carry the enemy flag home on foot while your own flag is at base. Three captures win; dropped flags return after 20 seconds. The clock shows time remaining. In Survival, the ♥ shows remaining lives.</p></div></details>
   <details class="privacy-more" aria-label="Sector Rebound privacy and local saved data"><summary>PRIVACY POLICY · LOCAL DATA</summary><div>
    <p><strong>ON-DEVICE PROGRESS</strong> Sector Rebound saves your settings, Solo match statistics, Custom Match presets, paint and insignia choices on this device. No account is required.</p>
    <p><strong>LOCAL WI-FI MATCHES</strong> If you choose Local Play, your phone exchanges gameplay input and match state with the other phone over your Wi-Fi network. A joining player may see the host phone's local IP address. This preview has no developer-hosted online matchmaking service.</p>
@@ -197,7 +220,10 @@
      <div class="mission-toggle-group" role="group" aria-label="Audio and display feedback">
       <span class="mission-group-name">AUDIO / DISPLAY</span>
       <label><input type="checkbox" id="pref-sound"> SOUND FX</label>
+      <label class="music-volume-control" for="sfx-volume"><span>SFX VOLUME <output id="sfx-volume-value">100%</output></span><input type="range" id="sfx-volume" min="0" max="100" step="5" value="100"></label>
+      <button type="button" id="sfx-preview" data-action="sfx-preview">TEST SOUND FX</button>
       <label><input type="checkbox" id="pref-music"> MUSIC</label>
+      <label class="music-volume-control" for="music-volume"><span>MUSIC VOLUME <output id="music-volume-value">100%</output></span><input type="range" id="music-volume" min="0" max="100" step="5" value="100"></label>
       <label><input type="checkbox" id="pref-shake"> SCREEN SHAKE</label>
      </div>
     </div>
@@ -373,6 +399,8 @@
   <script src="forward-bays.js"></script>
   <script src="lan-series.js"></script>
   <script src="lan-room.js"></script>
+  <script src="music-runtime.js"></script>
+  <script src="menu-pages.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

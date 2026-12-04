@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';import vm from 'node:vm';
+const source=fs.readFileSync('web/menu-pages.js','utf8');
+assert.equal(source,fs.readFileSync('android/app/src/main/assets/menu-pages.js','utf8'),'web/Android parity');
+const context={};vm.runInNewContext(source,context);const api=context.SectorMenuPages;
+const items=Array.from({length:9},(_,i)=>({id:'mode-'+i,label:'Mode '+i}));
+const model=api.create(items,4);
+assert.equal(model.snapshot().count,3);assert.equal(model.snapshot().selected,'mode-0');
+assert.equal(model.previous(),false);assert.equal(model.next(),true);
+assert.equal(model.snapshot().selected,'mode-4');assert.equal(model.select('mode-7'),true);
+assert.equal(model.snapshot().page,1);assert.equal(model.next(),true);
+assert.equal(model.snapshot().items.length,1);assert.equal(model.next(),false);
+assert.equal(model.select('mode-1'),true);assert.equal(model.snapshot().page,0);
+assert.equal(model.select('missing'),false);assert.equal(model.go(NaN),false);
+assert.equal(model.go(999),true);assert.equal(model.snapshot().page,2);
+assert.equal(model.go(-9),true);assert.equal(model.snapshot().page,0);
+assert.equal(api.create([],4).snapshot().selected,null);
+assert.throws(()=>api.create([{id:'a'},{id:'a'}],4),/Invalid menu IDs/);
+assert.throws(()=>api.create(items,0),/Invalid menu pages/);
+assert.equal(api.swipeDirection(-80,10),1);assert.equal(api.swipeDirection(80,10),-1);
+assert.equal(api.swipeDirection(-20,0),0);assert.equal(api.swipeDirection(80,80),0);
+assert.equal(api.swipeDirection(Infinity,0),0);
+for(let n=0;n<=100;n++){const m=api.create(Array.from({length:n},(_,i)=>({id:String(i)})),4);let seen=0;do{seen+=m.snapshot().items.length;}while(m.next());assert.equal(seen,n);}
+console.log('MENU_PAGES_PASS: 101 item counts, bounds, selection, swipe classification, runtime parity');

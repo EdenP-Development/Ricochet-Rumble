@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {approvedMusicEntries,MUSIC_MANIFEST} from '../web/music-manifest.mjs';
+const valid={id:'sr.menu.fieldgrid',group:'menu',approved:true,src:'assets/music/fieldgrid.ogg',sha256:'a'.repeat(64)};
+assert.deepEqual(approvedMusicEntries([valid]),[valid]);
+assert.deepEqual(approvedMusicEntries([valid,valid]),[valid]);
+for(const src of ['https://example.com/a.ogg','//example.com/a.ogg','/assets/music/a.ogg','assets/music/../a.ogg','assets/music/%2e%2e/a.ogg','assets/music/a.ogg?x=1','assets/music/a.ogg#x','data:audio/wav;base64,abc','blob:foo','assets\\music\\a.ogg'])assert.deepEqual(approvedMusicEntries([{...valid,src}]),[]);
+for(const change of [{approved:false},{sha256:'bad'},{group:'combat'},{id:'unknown'},{id:'toString'}])assert.deepEqual(approvedMusicEntries([{...valid,...change}]),[]);
+assert.deepEqual(approvedMusicEntries(null),[]);
+assert.deepEqual(MUSIC_MANIFEST,[]);
+console.log('SR-A03 offline manifest boundary PASS');

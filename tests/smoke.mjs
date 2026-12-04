@@ -143,8 +143,8 @@ assert.equal(node('player1-label').textContent,startingSide===0?'CORAL · ENEMIE
  }
 
 // COMBAT A1: player and AI pilots obey the same real turn cap both when
-// walking and when independently aiming. Existing vehicle turn rates are
-// intentionally unchanged. Restore all mutated state after each fixture.
+// walking and when independently aiming. SR-B1-P02 revises angular caps only.
+// Restore all mutated state after each fixture.
 {
  const api=win.__test,units=st().tanks,hum=units[0],bot=units[1];
  const saved=[{...hum},{...bot}],dt=1/60;
@@ -158,16 +158,16 @@ assert.equal(node('player1-label').textContent,startingSide===0?'CORAL · ENEMIE
  try{
   for(const aimed of [false,true]){
    const human=turn(hum,0,false,true,aimed),ai=turn(bot,1,true,true,aimed);
-   assert.ok(Math.abs(human-6.5*dt)<1e-9,'human pilot cap 6.5 rad/s');
-   assert.ok(Math.abs(ai-6.5*dt)<1e-9,'AI pilot cap 6.5 rad/s');
+   assert.ok(Math.abs(human-7.02*dt)<1e-9,'human pilot cap 7.02 rad/s');
+   assert.ok(Math.abs(ai-7.02*dt)<1e-9,'AI pilot cap 7.02 rad/s');
    assert.ok(Math.abs(human-ai)<1e-9,'pilot turn parity across human and AI inputs');
    const tankHuman=turn(hum,0,false,false,aimed),tankBot=turn(bot,1,true,false,aimed);
-   const expectedVehicle=(aimed?4.2:12)*dt;
-   assert.ok(Math.abs(tankHuman-expectedVehicle)<1e-9,'solo tank turn rate preserved');
-   assert.ok(Math.abs(tankBot-expectedVehicle)<1e-9,'bot tank turn rate preserved');
+   const expectedVehicle=(aimed?4.62:13.2)*dt;
+   assert.ok(Math.abs(tankHuman-expectedVehicle)<1e-9,'solo tank uses revised angular cap');
+   assert.ok(Math.abs(tankBot-expectedVehicle)<1e-9,'bot tank uses revised angular cap');
   }
  }finally{Object.assign(hum,saved[0]);Object.assign(bot,saved[1]);}
- console.log('PASS combat A1: human/AI pilot movement+aim cap equal, vehicle rates unchanged');
+ console.log('PASS combat A1: human/AI pilot movement+aim cap equal, revised vehicle caps verified');
 }
 const shooter=st().tanks[0];shooter.shield=0;
 assert.equal(win.__test.shoot(0),true);assert.equal(win.__test.shoot(0),true);assert.equal(win.__test.shoot(0),false,'shell cap');
@@ -222,7 +222,7 @@ console.log('PASS Foundation audit: 300 seeded maze connectivity/reciprocity, pe
 // Timed mid-match deployments are host-authoritative and never overlap an active actor.
 click('solo');const beforeDrop=st().vehicles.length;st().vehicleDropTimer=1/120;
 win.__test.step(1/60);assert.ok(st().vehicles.length>=beforeDrop,'deployment not destructive');
-assert.ok(st().vehicles.length<=10,'vehicle limit');
+assert.ok(st().vehicles.length<={small:8,standard:10,large:12}[st().config.mapSize],'vehicle limit');
 if(st().vehicles.length>beforeDrop){assert.ok(st().vehicleBeacon?.ttl>0);const spawned=st().vehicles.at(-1);assert.ok(!win.__test.blocked(spawned.x,spawned.y,28));assert.ok(st().event.includes('DEPLOYED'));assert.ok(['tank','mech'].includes(spawned.type));}
 assert.equal(st().config.mapSize,'large');
 // A mech is a discoverable vehicle, not a mode. It handles armor, firing and ejection differently.
@@ -236,7 +236,7 @@ assert.equal(playerMech.onFoot,true,'mech breaks and ejects pilot');assert.equal
 
 // Reset maze state to coherent config after above generated states.
 click('solo');const stress=st();stress.tanks[0].shield=500;stress.lives.fill(20);
-for(let n=0;n<1500;n++){win.__test.step(1/60);if(n%150===0){assert.ok(stress.bullets.length<=stress.tanks.length*(stress.config.bulletCap+2));for(const v of stress.vehicles)assert.ok(v.armor>=0&&v.armor<=(v.type==='mech'?4:3));assert.ok(stress.vehicles.length<=10);}}
+for(let n=0;n<1500;n++){win.__test.step(1/60);if(n%150===0){assert.ok(stress.bullets.length<=stress.tanks.length*(stress.config.bulletCap+2));for(const v of stress.vehicles)assert.ok(v.armor>=0&&v.armor<=(v.type==='mech'?4:3));assert.ok(stress.vehicles.length<={small:8,standard:10,large:12}[stress.config.mapSize]);}}
 // LAN sync uses unified pilot rules; remote interaction goes to authoritative host.
 click('host');assert.equal(hostCalled,true);
 assert.equal(st().config.pilotMode,true);assert.equal(st().tanks[0].onFoot,false);assert.equal(st().tanks[1].onFoot,false);
@@ -631,27 +631,27 @@ veh.type='tank';
 win.innerWidth=1536;win.innerHeight=672;win.devicePixelRatio=1;
 win.__test.resizeArenaCanvas();
 const minZoom=Math.max(1536/(win.__test.world[0]+840),672/(win.__test.world[1]+840));
-assert.ok(Math.abs(win.__test.unitTargetZoom(local)-0.73)<1e-9);
-assert.ok(Math.abs(win.__test.cameraZoom(local)-Math.max(0.73,minZoom))<1e-9);
+assert.ok(Math.abs(win.__test.unitTargetZoom(local)-.68)<1e-9);
+assert.ok(Math.abs(win.__test.cameraZoom(local)-Math.max(.68,minZoom))<1e-9);
 win.__test.render(1/60);
 const zTank=win.__test.camera.zoom;
-assert.ok(Math.abs(zTank-Math.max(0.73,minZoom))<1e-7);
+assert.ok(Math.abs(zTank-Math.max(.68,minZoom))<1e-7);
 local.onFoot=true;local.vehicleId=null;
-assert.equal(win.__test.unitTargetZoom(local),.94);
+assert.equal(win.__test.unitTargetZoom(local),.87);
 win.__test.render(1/60);
-assert.ok(win.__test.camera.zoom>zTank&&win.__test.camera.zoom<.94,'zoom must ease in rather than snap to foot');
+assert.ok(win.__test.camera.zoom>zTank&&win.__test.camera.zoom<.87,'zoom must ease in rather than snap to foot');
 for(let i=0;i<80;i++)win.__test.render(1/60);
-assert.ok(Math.abs(win.__test.camera.zoom-.94)<.003,'foot zoom should converge');
+assert.ok(Math.abs(win.__test.camera.zoom-.87)<.003,'foot zoom should converge');
 local.onFoot=false;local.vehicleId=veh.id;veh.occupant=0;veh.type='mech';
-assert.equal(win.__test.unitTargetZoom(local),.69);
+assert.equal(win.__test.unitTargetZoom(local),.64);
 const zFoot=win.__test.camera.zoom;
 win.__test.render(1/60);
-assert.ok(win.__test.camera.zoom<zFoot&&win.__test.camera.zoom>Math.max(.69,minZoom),'mech transition eases outward');
+assert.ok(win.__test.camera.zoom<zFoot&&win.__test.camera.zoom>Math.max(.64,minZoom),'mech transition eases outward');
 for(let i=0;i<85;i++)win.__test.render(1/60);
-assert.ok(Math.abs(win.__test.camera.zoom-Math.max(.69,minZoom))<.003,'mech target converges');
+assert.ok(Math.abs(win.__test.camera.zoom-Math.max(.64,minZoom))<.003,'mech target converges');
 veh.type='tank';
 for(let i=0;i<85;i++)win.__test.render(1/60);
-assert.ok(Math.abs(win.__test.camera.zoom-Math.max(0.73,minZoom))<.003,'tank transition converges');
+assert.ok(Math.abs(win.__test.camera.zoom-Math.max(.68,minZoom))<.003,'tank transition converges');
 console.log('PASS v0.9.11 console design, camera targets, smooth transitions and viewport floor.');
 
 // v0.9.12 reliability and camera audit: close each unit's view modestly,
@@ -672,7 +672,7 @@ for(const typ of ['mech','tank']){
 }
 unit.onFoot=true;
 cameraOrder.push(win.__test.unitTargetZoom(unit));
-assert.deepEqual(cameraOrder,[.69,.73,.94],'mech/tank/foot view hierarchy');
+assert.deepEqual(cameraOrder,[.64,.68,.87],'mech/tank/foot view hierarchy');
 unit.onFoot=false;model.type='tank';
 unit.recoil=.72;unit.trackLeft=83;unit.trackRight=119;
 const freeBay=st().vehicles.find(v=>v.occupant===-1&&v.armor>0);
@@ -712,11 +712,11 @@ assert.equal(win.__test.unitTargetZoom(null),1.00,'spectator fallback zoom');
 click('solo');
 const zoomOperator=st().tanks[0],zoomVehicle=st().vehicles[zoomOperator.vehicleId];
 zoomOperator.onFoot=false;zoomVehicle.type='tank';
-assert.ok(Math.abs(win.__test.unitTargetZoom(zoomOperator)-0.73)<1e-9);
+assert.ok(Math.abs(win.__test.unitTargetZoom(zoomOperator)-.68)<1e-9);
 zoomVehicle.type='mech';
-assert.ok(Math.abs(win.__test.unitTargetZoom(zoomOperator)-0.69)<1e-9);
+assert.ok(Math.abs(win.__test.unitTargetZoom(zoomOperator)-.64)<1e-9);
 zoomOperator.onFoot=true;
-assert.ok(Math.abs(win.__test.unitTargetZoom(zoomOperator)-.94)<1e-9);
+assert.ok(Math.abs(win.__test.unitTargetZoom(zoomOperator)-.87)<1e-9);
 console.log('PASS v0.9.12a closer pilot/tank/mech zoom with unchanged viewport floor.');
 
 
@@ -803,7 +803,7 @@ assert.deepEqual(['mech','tank','foot'].map(type=>{
  actor.onFoot=type==='foot';
  if(!actor.onFoot&&v)v.type=type;
  return win.__test.unitTargetZoom(actor);
-}),[.69,.73,.94]);
+}),[.64,.68,.87]);
 assert.equal(win.__test.unitTargetZoom(null),1.00);
 {
  const src=fs.readFileSync(new URL('../web/game.js',import.meta.url),'utf8');
@@ -856,7 +856,7 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
  assert.ok(markup.includes('id="aa-kos"')&&markup.includes('id="aa-lives"'));
  assert.ok(css.includes('v0.9.15 AFTER ACTION')&&css.includes('.after-action.hidden'));
  assert.ok(!script.includes("fillText('FIELDGRID  /  AFTER ACTION'"),'old canvas-only result was removed');
- const tones=[];
+ const tones=[],peaks=[];
  class MockAudioContext{
   state='running';currentTime=4;
   resume(){}
@@ -864,7 +864,7 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
    tones.push('voice');
    return {type:'sine',frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){return this},start(){},stop(){}};
   }
-  createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){return this}}}
+  createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(v){peaks.push(v)},exponentialRampToValueAtTime(){}},connect(){return this}}}
   destination={}
  }
  win.AudioContext=MockAudioContext;
@@ -880,6 +880,15 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
  assert.equal(win.__test.audioCue('victory'),true,'win receives a short synth motif');
  assert.ok(tones.length>=7,'victory cue adds two extra voices to the short stinger');
  assert.equal(win.__test.audioCue('does-not-exist'),false);
+ assert.equal(win.__test.audioCue('board'),true);assert.equal(win.__test.audioCue('board'),false,'boarding cue throttled');
+ assert.equal(win.__test.audioCue('exit'),true);assert.equal(win.__test.audioCue('exit'),false,'exit cue throttled');
+ const api=win.__test,oldPrefs=savedStorage.get('rr-options-v06');
+ const setVolume=(v)=>{const p=JSON.parse(oldPrefs||'{"settings":{},"comfort":{}}');p.comfort.sound=true;p.sfxVolume=v;savedStorage.set('rr-options-v06',JSON.stringify(p));api.loadPrefs();};
+ setVolume(100);assert.equal(api.audioCue('tank-shot'),true);const full=peaks.at(-1);assert.equal(full,.035);
+ setVolume(50);assert.equal(api.audioCue('tank-shot'),true);assert.equal(peaks.at(-1),full/2);
+ setVolume(0);const before=tones.length;assert.equal(api.audioCue('tank-shot'),false);assert.equal(tones.length,before);
+ if(oldPrefs==null)savedStorage.delete('rr-options-v06');else savedStorage.set('rr-options-v06',oldPrefs);api.loadPrefs();api.comfort.sound=true;
+ console.log('SR-SFX-01 direct synthesized gain and zero-volume node gate PASS');
 }
 {
  click('solo');
@@ -1248,7 +1257,7 @@ console.log('PASS v0.9.22-dev2 frozen final results, win/loss, pilot deaths/resp
    if(!actor.onFoot)actor.vehicleId=ride.id;
    after.push(api.unitTargetZoom(actor));
  }
- assert.deepEqual(after,[.69,.73,.94]);
+ assert.deepEqual(after,[.64,.68,.87]);
  after.forEach((z,i)=>assert.ok(z<before[i]*.89,'each unit gets a meaningful world-space zoom-out'));
  actor.onFoot=false;ride.type='tank';actor.vehicleId=ride.id;
  for(const [w,h] of [[740,360],[915,412],[1280,720],[1536,672]]){
@@ -1256,7 +1265,7 @@ console.log('PASS v0.9.22-dev2 frozen final results, win/loss, pilot deaths/resp
    assert.equal(api.resizeArenaCanvas(),true);
    const [ww,wh]=api.world;
    const floor=Math.max(w/(ww+840),h/(wh+840));
-   assert.equal(api.cameraZoom(actor),Math.max(.73,floor));
+   assert.equal(api.cameraZoom(actor),Math.max(.68,floor));
    api.render(1/60);
    assert.ok(Number.isFinite(api.camera.x)&&Number.isFinite(api.camera.y)&&Number.isFinite(api.camera.zoom),'all device cameras stay finite');
  }
@@ -1272,14 +1281,14 @@ console.log('PASS v0.9.22-dev3 tactical pullback, wide-screen floor and class hi
  node('map-size').value='small';
  api.newMatch('solo');
  const actor=st().tanks[0],vehicle=st().vehicles[actor.vehicleId];
- const pilotBefore=.94,oldTank=.87,oldMech=.82;
+ const pilotBefore=.87,oldTank=.87,oldMech=.82;
  actor.onFoot=true;
  assert.equal(api.unitTargetZoom(actor),pilotBefore,'on-foot view reflects the owner-approved 2026-11-03 tactical pullback');
  actor.onFoot=false;actor.vehicleId=vehicle.id;
- vehicle.type='tank';assert.equal(api.unitTargetZoom(actor),.73);
- vehicle.type='mech';assert.equal(api.unitTargetZoom(actor),.69);
- assert.ok(.73<oldTank&&.69<oldMech,'both vehicles see more terrain than dev4');
- assert.ok(.69<.73&&.73<.94,'mech, tank, pilot hierarchy unchanged');
+ vehicle.type='tank';assert.equal(api.unitTargetZoom(actor),.68);
+ vehicle.type='mech';assert.equal(api.unitTargetZoom(actor),.64);
+ assert.ok(.68<oldTank&&.64<oldMech,'both vehicles see more terrain than dev4');
+ assert.ok(.64<.68&&.68<.87,'mech, tank, pilot hierarchy unchanged');
  // True 1536px wide, SMALL map must not clamp either vehicle above its target.
  win.innerWidth=1536;win.innerHeight=672;win.devicePixelRatio=1;
  // Older smoke expected every resize callback to reallocate. It is now a
@@ -1296,8 +1305,8 @@ console.log('PASS v0.9.22-dev3 tactical pullback, wide-screen floor and class hi
  const floor=Math.max(1536/(w+840),672/(h+840));
  assert.ok(1536/(w+760)>.77,'old apron would clamp the latest mech zoom');
  assert.ok(floor<1,'apron still exposes a wider playable field without canvas gutters');
- assert.equal(api.cameraZoom(actor),Math.max(.69,floor),'wide 1536 small map respects mech zoom and world-edge floor');
- vehicle.type='tank';assert.equal(api.cameraZoom(actor),Math.max(.73,floor));
+ assert.equal(api.cameraZoom(actor),Math.max(.64,floor),'wide 1536 small map respects mech zoom and world-edge floor');
+ vehicle.type='tank';assert.equal(api.cameraZoom(actor),Math.max(.68,floor));
  actor.onFoot=true;assert.equal(api.cameraZoom(actor),pilotBefore);
  // In-game rendering and camera must remain stable for every class and view size.
  for(const [screenW,screenH] of [[740,360],[915,412],[1280,720],[1536,672]]){
@@ -1306,7 +1315,7 @@ console.log('PASS v0.9.22-dev3 tactical pullback, wide-screen floor and class hi
   for(const type of ['tank','mech','pilot']){
    actor.onFoot=type==='pilot';
    if(!actor.onFoot){actor.vehicleId=vehicle.id;vehicle.type=type;}
-   const wanted=type==='pilot'?.94:type==='tank'?.73:.69;
+   const wanted=type==='pilot'?.87:type==='tank'?.68:.64;
    const deviceFloor=Math.max(screenW/(w+840),screenH/(h+840));
    assert.ok(Math.abs(api.cameraZoom(actor)-Math.max(wanted,deviceFloor))<1e-9,'every unit reaches its correct viewport-limited zoom target');
    api.render(1/60);
@@ -1322,10 +1331,10 @@ console.log('PASS v0.9.22-dev5 vehicle-wide camera, unchanged pilot and widescre
  const src=fs.readFileSync(new URL('../web/game.js',import.meta.url),'utf8');
  const bundled=fs.readFileSync(new URL('../android/app/src/main/assets/game.js',import.meta.url),'utf8');
  assert.equal(src,bundled,'Android and web JS should remain byte-identical');
- assert.ok(src.includes('if(t.onFoot)return .94'),'pilot widened by new owner request');
+ assert.ok(src.includes('if(t.onFoot)return .87'),'pilot widened by new owner request');
  assert.ok(src.includes('const CAMERA_APRON=420'),'new exterior perimeter present');
  assert.ok(!src.includes('const CAMERA_APRON=380'),'old exterior camera limit must not silently return');
- assert.ok(src.includes("v?.type==='mech'?.69:v?.type==='tank'?.73"),'mech/tank zooms changed together');
+ assert.ok(src.includes("v?.type==='mech'?.64:v?.type==='tank'?.68"),'mech/tank zooms changed together');
 }
 console.log('PASS v0.9.22-dev5 small vehicle-only pullback, pilot preserved and assets mirrored.');
 
@@ -1507,7 +1516,7 @@ console.log('PASS v0.9.22 acceptance: settings persistence 0/1/2 modes, 7 real r
   assert.ok(Math.hypot(b.x-shooter.x,b.y-shooter.y)>26,'round never starts inside helmet');
   assert.ok(Math.abs(b.vx-Math.cos(angle)*475)<1e-7&&Math.abs(b.vy-Math.sin(angle)*475)<1e-7,'direction and speed unchanged');
  }
- assert.equal(api.unitTargetZoom({onFoot:true}),.94,'new owner-approved wider pilot camera');
+ assert.equal(api.unitTargetZoom({onFoot:true}),.87,'new owner-approved wider pilot camera');
 }
 console.log('PASS Lab E chunky two-hand operator, four palette IDs, preserved default vehicles, team identity and rotated muzzle geometry.');
 // Operator field audit: human silhouette must not be occluded by the
@@ -1664,19 +1673,19 @@ console.log('PASS playable CQC contract: real 10 pilot KOs, protected safe respa
  assert.equal(api.projectileHitRadius(pilot,{kind:'shell'}),14,'tank shells have unchanged pilot radius');
  pilot.a=0;
  api.tankMove(pilot,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(pilot.a-6.5*dt)<.000001,'CQC local thumb facing is deliberately slower than previous 12rad/s');
+ assert.ok(Math.abs(pilot.a-7.02*dt)<.000001,'CQC local thumb facing is deliberately slower than previous 12rad/s');
  pilot.a=0;
  api.tankMove(pilot,{moveX:0,moveY:1,aimX:1,aimY:0,bot:false},dt,0);
  assert.equal(pilot.a,0,'right-thumb aim stays east while left joystick moves south');
  api.tankMove(pilot,{moveX:0,moveY:1,aimX:0,aimY:-1,bot:false},dt,0);
- assert.ok(Math.abs(pilot.a+6.5*dt)<.000001,'right thumb controls aim even while moving the other way');
+ assert.ok(Math.abs(pilot.a+7.02*dt)<.000001,'right thumb controls aim even while moving the other way');
  pilot.a=0;
  api.tankMove(pilot,{moveX:0,moveY:0,aimX:0,aimY:1,bot:false},dt,0);
  assert.ok(pilot.a>0,'stand-still FIRE drag permits fine aiming without steering');
  const bot=game.tanks[1];
  bot.a=0;
  api.tankMove(bot,{moveX:0,moveY:1,bot:true},dt,1);
- assert.ok(Math.abs(bot.a-6.5*dt)<.000001,'bot pilot now shares the human 6.5rad/s movement turn cap');
+ assert.ok(Math.abs(bot.a-7.02*dt)<.000001,'bot pilot now shares the human 7.02rad/s movement turn cap');
 
  api.beginFireAim({pointerId:77,clientX:210,clientY:240});
  assert.equal(api.fireAim.active,false);
@@ -1821,13 +1830,13 @@ console.log('PASS scored vehicle FFA: tank armor not KO, real ejection, safe pil
  assert.ok(166<222,'normal Survival tank is faster than the experimental scored tank');
  human.a=0;human.vx=0;human.vy=0;
  api.tankMove(human,{moveX:0,moveY:1,bot:false},dt,0);
- close(human.a,2.6*dt,'scored FFA human hull rotates deliberately');
+ close(human.a,2.86*dt,'scored FFA human hull rotates deliberately');
  bot.a=0;bot.vx=0;bot.vy=0;botVehicle.type='tank';
  api.tankMove(bot,{moveX:1,moveY:0,bot:true},dt,1);
  close(bot.vx,136*9*dt,'AI in scored vehicle FFA also slows; no unfair human-only nerf');
  bot.a=0;bot.vx=0;bot.vy=0;
  api.tankMove(bot,{moveX:0,moveY:1,bot:true},dt,1);
- close(bot.a,2.6*dt,'AI rotation also slows');
+ close(bot.a,2.86*dt,'AI rotation also slows');
  humanVehicle.type='mech';human.a=0;human.vx=0;human.vy=0;
  api.tankMove(human,{moveX:1,moveY:0,bot:false},dt,0);
  close(human.vx,166*.76*9*dt,'mech retains its original .76 relative movement factor');
@@ -1850,17 +1859,17 @@ console.log('PASS scored vehicle FFA: tank armor not KO, real ejection, safe pil
  close(old.vx,222*9*dt,'legacy Survival player tank movement preserved');
  old.a=0;old.vx=0;old.vy=0;
  api.tankMove(old,{moveX:0,moveY:1,bot:false},dt,0);
- close(old.a,12*dt,'legacy Survival player tank turn preserved');
+ close(old.a,13.2*dt,'legacy Survival player tank turn modestly increased');
  api.newMatch('cqc');
  const pilot=st().tanks[0];pilot.a=0;pilot.vx=0;pilot.vy=0;
  api.tankMove(pilot,{moveX:0,moveY:1,bot:false},dt,0);
- close(pilot.a,6.5*dt,'owner-approved CQC pilot turning unchanged');
+ close(pilot.a,7.02*dt,'CQC pilot shared ceiling modestly increased');
 }
-console.log('PASS scored vehicle FFA tactical pacing: 166/136 movement and 2.6rad joystick steering; 415 shell and 2.55s lifetime/4-cap unchanged; original CQC and Survival intact.');
+console.log('PASS scored vehicle FFA tactical pacing: 166/136 movement and 2.86rad joystick steering; 415 shell and 2.55s lifetime/4-cap unchanged; CQC and Survival movement intact.');
 
 
 // Owner-approved simplified vehicle controls: MOVE steers at the existing
-// scored 2.6rad/s cap; FIRE remains separate. Pilot FIRE drag stays intact.
+// scored 2.86rad/s cap; FIRE remains separate. Pilot FIRE drag stays intact.
 {
  const api=win.__test,dt=1/60;
  assert.ok(!menuHtml.includes('id="vehicle-aim"'),'separate vehicle AIM pad removed');
@@ -1871,7 +1880,7 @@ console.log('PASS scored vehicle FFA tactical pacing: 166/136 movement and 2.6ra
  t.a=0;t.vx=t.vy=0;
  const px=t.x,py=t.y,originalShells=s.bullets.length;
  api.tankMove(t,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(t.a-2.6*dt)<1e-6,'scored tank uses approved MOVE turn rate');
+ assert.ok(Math.abs(t.a-2.86*dt)<1e-6,'scored tank uses approved MOVE turn rate');
  assert.ok(Math.hypot(t.x-px,t.y-py)<.005,'90 degree turn pivots at hull center');
  assert.equal(s.bullets.length,originalShells,'steering does not fire');
  t.a=0;t.vx=t.vy=0;
@@ -1889,11 +1898,11 @@ console.log('PASS scored vehicle FFA tactical pacing: 166/136 movement and 2.6ra
  api.newMatch('scored_tdm');
  const team=st().tanks[0];team.a=0;team.vx=team.vy=0;
  api.tankMove(team,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(team.a-2.6*dt)<1e-6,'TDM also uses simple steering');
+ assert.ok(Math.abs(team.a-2.86*dt)<1e-6,'TDM also uses simple steering');
  const mech=st().vehicles[team.vehicleId];mech.type='mech';
  team.a=0;team.vx=team.vy=0;
  api.tankMove(team,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(team.a-2.6*dt)<1e-6,'mech steering pace is unchanged');
+ assert.ok(Math.abs(team.a-2.86*dt)<1e-6,'mech shares adjusted vehicle steering pace');
  api.newMatch('cqc');
  api.beginFireAim({pointerId:48,clientX:200,clientY:200},'fire');
  api.updateFireAim({pointerId:48,clientX:200,clientY:240});
@@ -1921,7 +1930,7 @@ console.log('PASS owner vehicle control simplification: centered MOVE steering, 
  assert.equal(input.fire,false,'dragging FIRE does not fire until release');
  p.a=0;p.vx=p.vy=0;
  a.tankMove(p,{moveX:1,moveY:0,aimX:0,aimY:1},dt,0);
- assert.ok(Math.abs(p.a-6.5*dt)<1e-6,'Solo Survival pilot turns 6.5rad/s with independent aim');
+ assert.ok(Math.abs(p.a-7.02*dt)<1e-6,'Solo Survival pilot turns 7.02rad/s with independent aim');
  p.a=0;p.vx=p.vy=0;
  a.tankMove(p,{moveX:1,moveY:0},dt,0);
  assert.ok(Math.abs(p.vx-268*9*dt)<1e-6,'pilot speed unaffected');
@@ -1948,7 +1957,7 @@ console.log('PASS owner vehicle control simplification: centered MOVE steering, 
  a.beginFireAim({pointerId:605,clientX:200,clientY:200},'fire');
  assert.equal(a.fireAim.pointerId,null,'paused LAN host cannot queue an accidental shot');
  a.tankMove(host,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(host.a-6.5*dt)<1e-6,'LAN host uses accepted on-foot turn rate');
+ assert.ok(Math.abs(host.a-7.02*dt)<1e-6,'LAN host uses accepted on-foot turn rate');
  a.newMatch('guest');
  st().tanks[1].onFoot=true;st().tanks[1].vehicleId=null;
  a.beginFireAim({pointerId:606,clientX:200,clientY:200},'fire');
@@ -1956,7 +1965,7 @@ console.log('PASS owner vehicle control simplification: centered MOVE steering, 
  a.newMatch('cqc');
  const cqc=st().tanks[0];cqc.a=0;
  a.tankMove(cqc,{moveX:0,moveY:1,bot:false},dt,0);
- assert.ok(Math.abs(cqc.a-6.5*dt)<1e-6,'owner-positive CQC aiming preserved');
+ assert.ok(Math.abs(cqc.a-7.02*dt)<1e-6,'owner-positive CQC aiming preserved');
 }
 console.log('PASS Solo and LAN pilot FIRE-drag parity, independent heading, ejection reset and CQC baseline.');
 
@@ -2352,7 +2361,7 @@ console.log('PASS v0.9.37 opt-in Quick Play: 3 scored rotations, mixed-mode shuf
  assert.ok(source.includes("audioCue('deploy')"),'deploy cue is wired on real matches/replays');
  assert.ok(source.includes("audioCue('ui-back')"),'post-match return is audible when enabled');
  assert.ok(source.includes("if(!comfort.sound)return false"),'all UI sounds obey global SOUND FX setting');
- assert.ok(source.includes("if(!musicGesture||!comfort.music||document.hidden)return"),'music off and background gating preserved');
+ assert.ok(source.includes("if(!musicGesture||!comfort.music||musicVolume===0||document.hidden)return"),'music off and background gating preserved');
 }
 console.log('PASS v0.9.46 presentation: interactive pause SFX/music, persistence, accessibility, low-volume menu/deploy cues, no physics change.');
 

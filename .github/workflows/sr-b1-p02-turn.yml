@@ -1,0 +1,67 @@
+name: SR-B1-P02 angular response regression
+on:
+  push:
+    branches: [polish/sr-b1-p02-turn-response-2026-11-30]
+permissions:
+  contents: read
+jobs:
+  turn:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          set -euo pipefail
+          classes=$(mktemp -d)
+          javac -d "$classes" android/app/src/main/java/com/playereden/ricochetrumble/MusicReadiness.java tests/java/MusicReadinessTest.java
+          java -cp "$classes" com.playereden.ricochetrumble.MusicReadinessTest
+          cmp web/game.js android/app/src/main/assets/game.js
+          node --check web/game.js
+          node tests/menu-pages.mjs
+          node tests/music-policy.mjs
+          node tests/music-player.mjs
+          node tests/music-manifest.mjs
+          node tests/music-bridge.mjs
+          node tools/build-music-bundle.mjs --check
+          node tests/music-assets.mjs
+          node tools/verify-music-assets.mjs
+          node --check web/music-runtime.js
+          node tests/smoke.mjs
+          node tests/scored-match-kernel.mjs
+          node tests/save-backup.mjs
+          node tests/dossier.mjs
+          node tests/lan-room-state-d3-a0.mjs
+          npm install --no-save --ignore-scripts --no-audit playwright-core@1.56.1
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node tests/music-browser.mjs
+          node tests/music-game-browser.mjs
+          node tests/combat-feedback-parity-qa.mjs
+          node tests/sr-b1-p01-event-hud.mjs
+          node tests/sr-b1-p01-ctf-event.mjs
+          node tests/paged-menu-browser.mjs
+          node tests/m2-camera-widen-qa.mjs
+          node tests/team-forward-bays-seed-matrix.mjs
+          VEHICLE_BALANCE_ENFORCE=1 node tests/team-vehicle-route-qa.mjs
+          node tests/ctf-rules.mjs
+          node tests/ctf-objective-ai.mjs
+          node tests/ctf-objective-bots-live-qa.mjs
+          node tests/ctf-natural-match-qa.mjs
+          node tests/ctf-multiseed-reliability.mjs
+          node tests/ctf-contested-human-attack.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SR-B1-P02-regression-evidence
+          path: |
+            qa-results/
+            qa-screens/
+          if-no-files-found: warn
