@@ -990,11 +990,11 @@ function pilotExitSite(i,vehicleId){const t=state.tanks[i];
 function tryInteract(i=0){if(!isPilotMatch()||isCqcMatch()||paused||state.winner>=0||state.lives[i]<=0)return false;const t=state.tanks[i];
  if(t.onFoot){const v=nearestEmptyVehicle(i);if(!v){if(i===0){const bay=(state.vehicles||[]).some(q=>q.occupant===-1&&q.armor>0&&Math.hypot(q.x-t.x,q.y-t.y)<58&&hasLineOfSight(t.x,t.y,q.x,q.y)&&!vehicleEntryClear(i,q));notice(bay?'Vehicle bay occupied · clear the area':'Find a parked tank and move closer');}return false}
   if(isCtfMatch())applyCtf(window.SectorFlags.drop(state.ctf,i,t.x,t.y));
-  v.occupant=i;t.vehicleId=v.id;t.onFoot=false;Object.assign(t,{x:v.x,y:v.y,a:v.a,vx:0,vy:0,recoil:0,trackLeft:0,trackRight:0});state.event=vehicleDef(v).name+' ONLINE · '+v.armor+' ARMOR';state.eventTimer=.9;emitFx('pickup',v.x,v.y,combatColor(i),i);if(i===0)audioCue('board');}
+  v.occupant=i;t.vehicleId=v.id;t.onFoot=false;Object.assign(t,{x:v.x,y:v.y,a:v.a,vx:0,vy:0,recoil:0,trackLeft:0,trackRight:0});state.event=vehicleDef(v).name+' ONLINE · '+v.armor+' ARMOR';state.eventTimer=.9;emitFx('pickup',v.x,v.y,combatColor(i),i,-1,'board');if(i===0)audioCue('board');}
  else{const v=state.vehicles?.[t.vehicleId];if(!v)return false;
   const spot=pilotExitSite(i,v.id);
   if(!spot){if(i===0)notice('Need space beside the tank to exit');return false}
-  v.x=t.x;v.y=t.y;v.a=t.a;v.occupant=-1;t.onFoot=true;t.vehicleId=null;Object.assign(t,{x:spot[0],y:spot[1],vx:0,vy:0,shield:Math.max(t.shield,.35)});if(i===0&&coachEnabled&&!coachPilotShown){coachPilotShown=true;coachTip('ON FOOT · APPROACH AN EMPTY VEHICLE · ENTER TO BOARD',4.4);}state.event='VEHICLE AVAILABLE';state.eventTimer=.8;if(i===0)audioCue('exit');}
+  v.x=t.x;v.y=t.y;v.a=t.a;v.occupant=-1;t.onFoot=true;t.vehicleId=null;Object.assign(t,{x:spot[0],y:spot[1],vx:0,vy:0,shield:Math.max(t.shield,.35)});if(i===0&&coachEnabled&&!coachPilotShown){coachPilotShown=true;coachTip('ON FOOT · APPROACH AN EMPTY VEHICLE · ENTER TO BOARD',4.4);}state.event='VEHICLE AVAILABLE';state.eventTimer=.8;if(i===0)audioCue('exit');if(mode==='host'&&i===1)emitFx('exit',t.x,t.y,combatColor(i),i,-1,'exit');}
  if(i===0&&mode==='solo')clearFireAim(); // cancel the previous control family's active gesture
  refreshHUD();return true;}
 function ejectPilot(i){const t=state.tanks[i],v=state.vehicles?.[t.vehicleId];if(!v)return;
@@ -1167,7 +1167,7 @@ function durationLabel(seconds){
  const n=Math.max(0,Math.floor(seconds));
  return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 }
-function emitFx(kind,x,y,color,owner=-1,target=-1){const id=++fxSeq;state.fxEvents.push({id,kind,x,y,color,owner,target,ttl:kind==='shot'?1.8:kind==='hit'?.75:kind==='armor'?.55:kind==='eject'?.8:kind==='guard'?.5:.4});if(state.fxEvents.length>12)state.fxEvents.shift();spawnParticles(kind,x,y,color);lastRemoteFxId=id}
+function emitFx(kind,x,y,color,owner=-1,target=-1,cue=null){const id=++fxSeq;state.fxEvents.push({id,kind,x,y,color,owner,target,...(cue?{cue}:{}),ttl:kind==='shot'?1.8:kind==='hit'?.75:kind==='armor'?.55:kind==='eject'?.8:kind==='guard'?.5:.4});if(state.fxEvents.length>12)state.fxEvents.shift();spawnParticles(kind,x,y,color);lastRemoteFxId=id}
 function spawnParticles(kind,x,y,color){const count=kind==='hit'?24:kind==='armor'?12:kind==='eject'?20:kind==='pickup'?17:kind==='bounce'?5:kind==='shot'?7:12;const speed=kind==='hit'?205:kind==='armor'?145:kind==='bounce'?95:kind==='shot'?115:135;
  for(let i=0;i<count;i++){const a=(i/count)*Math.PI*2+Math.random()*.4,velocity=speed*(.28+Math.random()*.72),life=(kind==='shot'?.17:kind==='bounce'?.14:.42)+Math.random()*.26;particles.push({x,y,vx:Math.cos(a)*velocity,vy:Math.sin(a)*velocity,life,maxLife:life,color,size:kind==='hit'?2.5+Math.random()*3:kind==='armor'?2+Math.random()*1.7:1.5+Math.random()*2.2})}if(particles.length>260)particles.splice(0,particles.length-260);}
 function spawnPickup(){if(state.pickups.length||state.winner>=0)return;
@@ -2184,7 +2184,7 @@ function advanceProjectileMicrostep(b,dt,onBounce=null){
  if(b.bounces>(b.kind==='mech'?2:5))b.life=0;
 }
 function liveProjectileBounce(kind,x,y,b){
- emitFx('bounce',x,y,kind==='bumper'?'#ffdf7b':combatColor(b.owner));
+ emitFx('bounce',x,y,kind==='bumper'?'#ffdf7b':combatColor(b.owner),b.owner,-1,kind==='bumper'?'bumper':'ricochet');
  audioCue(kind==='bumper'?'bumper':'ricochet',x,y);
 }
 function shoot(owner){if(state.lives[owner]<=0)return false;
@@ -2194,8 +2194,9 @@ function shoot(owner){if(state.lives[owner]<=0)return false;
  const b=makeProjectile(t,owner,t.a);
  t.shield=0; // Shooting cancels spawn/ejection immunity.
  state.bullets.push(b);t.flash=.11;t.recoil=foot?.28:v?.type==='mech'?.56:.72;
- emitFx('shot',b.x,b.y,combatColor(owner),owner);
- audioCue(foot?'pilot-shot':v?.type==='mech'?'mech-shot':'tank-shot',b.x,b.y);
+ const cue=foot?'pilot-shot':v?.type==='mech'?'mech-shot':'tank-shot';
+ emitFx('shot',b.x,b.y,combatColor(owner),owner,-1,cue);
+ audioCue(cue,b.x,b.y);
  refreshHUD();return true;
 }
 // Bounded, match-local recent elimination history. No persistence or LAN authority changes.
@@ -3979,17 +3980,19 @@ window.RR={openMenu(){if(lanLobby?.active&&['host','guest'].includes(mode)){stop
   document.getElementById('game-screen')?.classList.add('spectating');
   exitMenu();notice('LIVE SPECTATOR · HOST IN CONTROL',1700);
  }
- lanSpectatePending=null;const currentEvents=Array.isArray(upcoming.fxEvents)?upcoming.fxEvents:[];for(const event of currentEvents){if(event.id>lastRemoteFxId&&event.id<lastRemoteFxId+1000&&Number.isFinite(event.x)&&Number.isFinite(event.y)){spawnParticles(event.kind,event.x,event.y,event.color);if(event.kind==='hit'&&event.target===1){damagePulse=.58;screenKick=comfort.shake?3.2:0}
+ lanSpectatePending=null;if(state?.matchId!==upcoming.matchId){resultCuePlayed=false;camera.zoom=null;lastRemoteFxId=0;particles=[];damagePulse=0;screenKick=0;}
+ const currentEvents=Array.isArray(upcoming.fxEvents)?upcoming.fxEvents:[];for(const event of currentEvents){if(event.id>lastRemoteFxId&&event.id<lastRemoteFxId+1000&&Number.isFinite(event.x)&&Number.isFinite(event.y)){spawnParticles(event.kind,event.x,event.y,event.color);if(event.kind==='hit'&&event.target===1){damagePulse=.58;screenKick=comfort.shake?3.2:0}
  if(event.kind==='armor'&&event.target===1){damagePulse=.28;screenKick=comfort.shake?2.3:0}if(event.kind==='shot'){
  const shooter=upcoming.tanks?.[event.owner],vehicle=upcoming.vehicles?.[shooter?.vehicleId];
- audioCue(shooter?.onFoot?'pilot-shot':vehicle?.type==='mech'?'mech-shot':'tank-shot',event.x,event.y);
+ audioCue(['pilot-shot','tank-shot','mech-shot'].includes(event.cue)?event.cue:shooter?.onFoot?'pilot-shot':vehicle?.type==='mech'?'mech-shot':'tank-shot',event.x,event.y);
  }
  if(event.kind==='armor')audioCue('armor-hit',event.x,event.y);
- if(event.kind==='bounce')audioCue('ricochet',event.x,event.y);
+ if(event.kind==='bounce')audioCue(event.cue==='bumper'?'bumper':'ricochet',event.x,event.y);
   if(event.kind==='hit')audioCue('pilot-hit',event.x,event.y);
  if(event.kind==='eject')audioCue('eject',event.x,event.y);
  if(event.kind==='guard')audioCue('barrier',event.x,event.y);
- if(event.kind==='pickup')audioCue('pickup',event.x,event.y);lastRemoteFxId=event.id}}if(state?.matchId!==upcoming.matchId){resultCuePlayed=false;camera.zoom=null;lastRemoteFxId=0;}state=upcoming;setArena(0,state.mazeSeed,state.config?.mapSize);
+ if(event.kind==='pickup'){if(event.cue==='board'){if(event.owner===1&&!lanSpectating)audioCue('board');}else audioCue('pickup',event.x,event.y);}
+ if(event.kind==='exit'&&event.cue==='exit'&&event.owner===1&&!lanSpectating)audioCue('exit');lastRemoteFxId=event.id}}state=upcoming;setArena(0,state.mazeSeed,state.config?.mapSize);
  document.getElementById('mode-label').textContent=lanSpectating?'SPECTATING · HOST':state.config?.teamMode==='teams'?'YOU: '+(teamOf(1,state)===0?'CYAN':'CORAL'):'JOIN MATCH';refreshHUD()}break;
  case 'input':if(mode==='host'&&connected&&!paused&&state.winner<0&&state.config?.lanHostSolo!==true&&msg.input&&
    (!lanHostPromotedMatchId||(msg.matchId===state.matchId&&msg.revision===lanLobby?.revision))){

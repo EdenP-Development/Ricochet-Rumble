@@ -29,12 +29,13 @@ function hooks(){
    window.__audioStarts=0;
    return {tanks:state.tanks.length,kind};
   },
-  send(kind,target=1,sound=true,shake=true){
+  send(kind,target=1,sound=true,shake=true,cue=null,owner=0,newMatch=false){
    comfort.sound=sound;comfort.shake=shake;
    const snap=serializeState();
    const local=state.tanks[1];
    const evt={id:1,kind,x:local.x+20,y:local.y+20,
-    color:'#ffcb89',owner:0,target,ttl:.4};
+    color:'#ffcb89',owner,target,ttl:.4,...(cue?{cue}:{})};
+   if(newMatch){snap.matchId=state.matchId+1;lastRemoteFxId=40;}
    snap.fxEvents=[evt];
    const pkt=JSON.stringify({type:'state',state:snap});
    window.RR.nativeMessage(pkt);
@@ -83,8 +84,8 @@ try{
   await page.waitForFunction(()=>!!window.__combatFeedbackQA);
   for(const weapon of ['pilot','tank','mech']){
    const setup=()=>page.evaluate(k=>window.__combatFeedbackQA.setup(k),weapon);
-   const event=(kind,target=1,sound=true,shake=true)=>
-    page.evaluate(p=>window.__combatFeedbackQA.send(...p),[kind,target,sound,shake]);
+   const event=(kind,target=1,sound=true,shake=true,cue=null,owner=0,newMatch=false)=>
+    page.evaluate(p=>window.__combatFeedbackQA.send(...p),[kind,target,sound,shake,cue,owner,newMatch]);
    await setup();
    const bounce=await event('bounce');
    assert.ok(bounce.heard.includes('ricochet'),weapon+' guest hears a bounce');
@@ -93,6 +94,14 @@ try{
    assert.equal(bounce.duplicatesSilent,true,'duplicate snapshot does not replay bounce');
    assert.ok(bounce.particles>0&&bounce.duplicateParticles,'bounce particles delivered exactly once');
    cases.push({viewport,weapon,event:'bounce',passed:true});
+   for(const [kind,cue,owner,expected] of [['bounce','bumper',0,'bumper'],['shot','pilot-shot',0,'pilot-shot'],['shot','mech-shot',0,'mech-shot'],['shot','tank-shot',0,'tank-shot'],['pickup','board',1,'board'],['exit','exit',1,'exit'],['pickup','board',0,null],['exit','exit',0,null],['bounce','victory',0,'ricochet']]){
+    await setup();const x=await event(kind,1,true,true,cue,owner);
+    assert.deepEqual(x.heard,expected?[expected]:[],'event-specific cue '+kind+'/'+cue+'/'+owner);
+    assert.ok(x.duplicatesSilent&&x.duplicateParticles,'dedup '+kind+'/'+cue);cases.push({viewport,weapon,event:kind,cue,owner,passed:true});
+   }
+   await setup();const boundary=await event('bounce',1,true,true,'bumper',0,true);
+   assert.ok(boundary.heard.includes('bumper')&&boundary.lastRemoteFxId===1&&boundary.duplicatesSilent&&boundary.duplicateParticles,'new match first event delivered once');
+   cases.push({viewport,weapon,event:'match-boundary',passed:true});
    await setup();
    const noSound=await event('bounce',1,false,false);
    assert.ok(!noSound.heard.includes('ricochet')&&!noSound.audioStarts,
