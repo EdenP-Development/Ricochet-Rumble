@@ -3976,13 +3976,13 @@ window.RR={openMenu(){if(lanLobby?.active&&['host','guest'].includes(mode)){stop
   exitMenu();notice('JOINED · YOUR SEAT IS ACTIVE',1900);
  }
  if(lanSpectatePending&&!lanSpectating&&upcoming.config?.lanHostSolo===true){
-  lanSpectating=true;lanLobby.active=false;paused=false;releaseControls();
+  lanSpectating=true;lanLobby.active=false;paused=false;releaseControls();damagePulse=0;screenKick=0;
   document.getElementById('game-screen')?.classList.add('spectating');
   exitMenu();notice('LIVE SPECTATOR · HOST IN CONTROL',1700);
  }
  lanSpectatePending=null;if(state?.matchId!==upcoming.matchId){resultCuePlayed=false;camera.zoom=null;lastRemoteFxId=0;particles=[];damagePulse=0;screenKick=0;}
- const currentEvents=Array.isArray(upcoming.fxEvents)?upcoming.fxEvents:[];for(const event of currentEvents){if(event.id>lastRemoteFxId&&event.id<lastRemoteFxId+1000&&Number.isFinite(event.x)&&Number.isFinite(event.y)){spawnParticles(event.kind,event.x,event.y,event.color);if(event.kind==='hit'&&event.target===1){damagePulse=.58;screenKick=comfort.shake?3.2:0}
- if(event.kind==='armor'&&event.target===1){damagePulse=.28;screenKick=comfort.shake?2.3:0}if(event.kind==='shot'){
+ const currentEvents=Array.isArray(upcoming.fxEvents)?upcoming.fxEvents:[];for(const event of currentEvents){if(event.id>lastRemoteFxId&&event.id<lastRemoteFxId+1000&&Number.isFinite(event.x)&&Number.isFinite(event.y)){spawnParticles(event.kind,event.x,event.y,event.color);if(!lanSpectating&&event.kind==='hit'&&event.target===1){damagePulse=.58;screenKick=comfort.shake?3.2:0}
+ if(!lanSpectating&&event.kind==='armor'&&event.target===1){damagePulse=.28;screenKick=comfort.shake?2.3:0}if(event.kind==='shot'){
  const shooter=upcoming.tanks?.[event.owner],vehicle=upcoming.vehicles?.[shooter?.vehicleId];
  audioCue(['pilot-shot','tank-shot','mech-shot'].includes(event.cue)?event.cue:shooter?.onFoot?'pilot-shot':vehicle?.type==='mech'?'mech-shot':'tank-shot',event.x,event.y);
  }

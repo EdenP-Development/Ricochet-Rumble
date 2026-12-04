@@ -11,11 +11,12 @@ const end=/\}\)\(\);\s*$/;
 assert.ok(end.test(source),'game script trailer');
 function hooks(){
  window.__combatFeedbackQA={
-  setup(kind){
-   mode='guest';connected=true;paused=false;lanLobby=null;
+  setup(kind,spectating=false){
+   mode='guest';connected=true;paused=false;lanLobby=null;lanSpectating=spectating;lanSpectatePending=null;lanGuestPromotePending=null;
    menu.classList.add('hidden');
    state=initialState(0,{mapSize:'small',pilotMode:true,botCount:1,
     matchModeId:'survival_ffa',teamMode:'ffa'},203);
+   if(spectating)state.config.lanHostSolo=true;
    state.lives[0]=state.lives[1]=3;state.winner=-1;
    state.fxEvents=[];
    const t=state.tanks[1];
@@ -83,7 +84,7 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
   await page.waitForFunction(()=>!!window.__combatFeedbackQA);
   for(const weapon of ['pilot','tank','mech']){
-   const setup=()=>page.evaluate(k=>window.__combatFeedbackQA.setup(k),weapon);
+   const setup=(spectating=false)=>page.evaluate(([k,v])=>window.__combatFeedbackQA.setup(k,v),[weapon,spectating]);
    const event=(kind,target=1,sound=true,shake=true,cue=null,owner=0,newMatch=false)=>
     page.evaluate(p=>window.__combatFeedbackQA.send(...p),[kind,target,sound,shake,cue,owner,newMatch]);
    await setup();
@@ -102,6 +103,13 @@ try{
    await setup();const boundary=await event('bounce',1,true,true,'bumper',0,true);
    assert.ok(boundary.heard.includes('bumper')&&boundary.lastRemoteFxId===1&&boundary.duplicatesSilent&&boundary.duplicateParticles,'new match first event delivered once');
    cases.push({viewport,weapon,event:'match-boundary',passed:true});
+   for(const [kind,cue,expected] of [['hit',null,'pilot-hit'],['armor',null,'armor-hit'],['pickup','board',null],['exit','exit',null]]){
+    await setup(true);const x=await event(kind,1,true,true,cue,1);
+    assert.equal(x.pulse,0,'spectator has no personal damage pulse');assert.equal(x.kick,0,'spectator has no personal camera shake');
+    assert.deepEqual(x.heard,expected?[expected]:[],'spectator audio respects event semantics');
+    assert.ok(x.particles>0&&x.duplicateParticles&&x.duplicatesSilent,'spectator world effects remain deduplicated');
+    cases.push({viewport,weapon,event:'spectator-'+kind,passed:true});
+   }
    await setup();
    const noSound=await event('bounce',1,false,false);
    assert.ok(!noSound.heard.includes('ricochet')&&!noSound.audioStarts,
