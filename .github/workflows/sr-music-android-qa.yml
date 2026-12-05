@@ -1,0 +1,104 @@
+name: SR Beta 1 music-enabled Android QA
+on:
+  push:
+    branches: [feature/beta1-tactical-soundtrack]
+    paths: ['.github/workflows/sr-music-android-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/feature/beta1-tactical-soundtrack'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-read-only: true
+      - name: Stage exact audio and activate candidate manifest
+        run: |
+          python tools/stage-tactical-runtime.py
+          python - <<'PY'
+          import pathlib, json, re
+          p=pathlib.Path('tools/stage-tactical-runtime.py')
+          import ast
+          tree=ast.parse(p.read_text())
+          entries=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='expected' for t in n.targets))
+          m=pathlib.Path('web/music-manifest.mjs')
+          s=m.read_text()
+          assert 'Object.freeze([])' in s
+          m.write_text(s.replace('Object.freeze([])', 'Object.freeze('+json.dumps(entries)+')'))
+          t=pathlib.Path('tests/music-seven-track-policy.mjs')
+          s=t.read_text()
+          assert 'assert.equal(MUSIC_MANIFEST.length,0);' in s
+          t.write_text(s.replace('assert.equal(MUSIC_MANIFEST.length,0);','assert.deepEqual(MUSIC_MANIFEST.map(t=>t.id),entries.map(t=>t.id));'))
+          PY
+          node tools/build-music-bundle.mjs
+          node tools/build-music-bundle.mjs --check
+          node tools/verify-music-assets.mjs
+          node tests/music-assets.mjs
+          node tests/music-seven-track-policy.mjs
+      - name: Build isolated music APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code 0756d58747491c4311740db4461c68c0d2fc1c05 HEAD -- web/game.js web/index.html web/style.css android/app/build.gradle hybrid-ui
+          node tools/build-music-bundle.mjs --check
+          node tests/music-assets.mjs
+          node tools/verify-music-assets.mjs
+          npm --prefix hybrid-ui ci --ignore-scripts --no-audit --no-fund
+          npm --prefix hybrid-ui run build
+          sdk="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          "$sdk" --install "platforms;android-36" "build-tools;35.0.0"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/build.gradle')
+          s=p.read_text()
+          a="if (spudacusStartupQA == 'true') applicationIdSuffix '.spudacusqa'"
+          assert s.count(a)==1
+          p.write_text(s.replace(a,a.replace('.spudacusqa','.beta1musicqa')))
+          PY
+          (cd android && gradle --no-daemon :app:assembleDebug -PsrSpudacusStartupQA=true)
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p owner-qa
+          "$bt/aapt" dump badging "$apk" > owner-qa/identity.txt
+          grep -F "name='com.playereden.ricochetrumble.beta1musicqa'" owner-qa/identity.txt
+          "$bt/apksigner" verify --print-certs "$apk" > owner-qa/signature.txt
+          for name in game.js index.html style.css menu-pages.js music-runtime.js hybrid-menu-pixi.bundle.js; do
+            cmp "web/$name" <(unzip -p "$apk" "assets/$name")
+          done
+          for track in web/assets/music/*.ogg; do
+            cmp "$track" <(unzip -p "$apk" "assets/assets/music/$(basename "$track")")
+          done
+          test "$(unzip -Z1 "$apk" | grep -c '^assets/assets/music/.*\.oggSector-Rebound-Beta1-Music-QA.apk
+          printf 'Gameplay source: 0756d58747491c4311740db4461c68c0d2fc1c05\nWorkflow source: %s\nDisposable debug QA; not upgrade-safe or release signed. Do not uninstall existing games.\n' "$GITHUB_SHA" > owner-qa/README.txt
+          (cd owner-qa && sha256sum Sector-Rebound-Beta1-Music-QA.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sector-rebound-beta1-music-qa
+          path: owner-qa/
+          if-no-files-found: error
+          retention-days: 14
+)" -eq 7
+          cp "$apk" owner-qa/Sector-Rebound-Beta1-Music-QA.apk
+          printf 'Gameplay source: 0756d58747491c4311740db4461c68c0d2fc1c05\nWorkflow source: %s\nDisposable debug QA; not upgrade-safe or release signed. Do not uninstall existing games.\n' "$GITHUB_SHA" > owner-qa/README.txt
+          (cd owner-qa && sha256sum Sector-Rebound-Beta1-Music-QA.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sector-rebound-beta1-music-qa
+          path: owner-qa/
+          if-no-files-found: error
+          retention-days: 14
