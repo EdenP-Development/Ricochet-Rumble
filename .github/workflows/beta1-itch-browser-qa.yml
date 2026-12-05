@@ -1,0 +1,43 @@
+name: Beta 1 browser packaging QA
+on:
+  push:
+    branches: [qa/beta1-itch-browser-2026-12-05]
+permissions:
+  contents: read
+jobs:
+  runner-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Public runner allocated'
+  package:
+    needs: runner-smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Package exact frozen browser source
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline=0756d58747491c4311740db4461c68c0d2fc1c05
+          git diff --exit-code "$baseline" HEAD -- web
+          mkdir -p "$RUNNER_TEMP/sr-web"
+          git archive "$baseline" web | tar -x -C "$RUNNER_TEMP/sr-web"
+          cd "$RUNNER_TEMP/sr-web/web"
+          test -s index.html
+          test -s style.css
+          test -s game.js
+          if find . -type l | grep -q .; then exit 1; fi
+          zip -q -r "$RUNNER_TEMP/sector-rebound-browser-qa.zip" .
+          unzip -t "$RUNNER_TEMP/sector-rebound-browser-qa.zip"
+          cd "$RUNNER_TEMP"
+          sha256sum sector-rebound-browser-qa.zip > sector-rebound-browser-qa.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sector-rebound-frozen-browser-qa
+          path: |
+            ${{ runner.temp }}/sector-rebound-browser-qa.zip
+            ${{ runner.temp }}/sector-rebound-browser-qa.sha256
+          retention-days: 14
+          if-no-files-found: error
