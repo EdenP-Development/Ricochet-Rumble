@@ -1,0 +1,84 @@
+{
+  "collection": "Tactical & Industrial — Volume 1",
+  "games": [
+    "Sector Rebound",
+    "Operation Phosphor"
+  ],
+  "status": "owner_supplied_assets_prepared_not_integrated",
+  "archive_sha256": "7e3509f07af3e51650915edf359c1b7f969dc03e9793abf981f11f1648c6b8ae",
+  "archive_custody": "owner Google Drive; private locator excluded",
+  "rights": "Suno origin per owner workflow; commercial rights evidence pending",
+  "runtime_format": "Ogg Vorbis q4; complete decoder pass",
+  "tracks": [
+    {
+      "title": "Fieldgrid",
+      "group": "menu",
+      "id": "sr.menu.fieldgrid",
+      "original_sha256": "718753c69aac7a44170cc51ddb31420039fed2befcf520bc81cc9b5d16918d3a",
+      "runtime_sha256": "061fce258de26ba96d1eb851958f34b135d1e7328af540bac44f2ced836cc19a",
+      "runtime_file": "fieldgrid.ogg",
+      "approved_for_release": false
+    },
+    {
+      "title": "Sector Online",
+      "group": "menu",
+      "id": "sr.menu.sector-online",
+      "original_sha256": "1ebb3096150cc42f3ce2cbc91b60d0e7d412c49843035c77d483f2c0d5d2d5d8",
+      "runtime_sha256": "396dfd28af5b033b7e81b55b8ba9164eeaec0a826616f59fad85edcc0e378103",
+      "runtime_file": "sector-online.ogg",
+      "approved_for_release": false
+    },
+    {
+      "title": "Rearm & Reload",
+      "group": "prep",
+      "id": "sr.prep.rearm-reload",
+      "original_sha256": "ce8a796fefd3c8c4a7725f40d1bb998ea075d3fffb4cfb63a3652610fceb7482",
+      "runtime_sha256": "1f6d6fc544d4b9d00716dc16b2b4a52f5a1b2fedd0dc209cdc3fe187a4083d6e",
+      "runtime_file": "rearm-reload.ogg",
+      "approved_for_release": false
+    },
+    {
+      "title": "Ricochet Protocol",
+      "group": "combat",
+      "id": "sr.combat.ricochet-protocol",
+      "original_sha256": "770032c8cc16a8b75c083e82b04d319ec07f19284448f9d8cf95044bd636ba69",
+      "runtime_sha256": "d606da3d99ace7f686619609895f1543dd44944ffb4f8a8827d3588999036231",
+      "runtime_file": "ricochet-protocol.ogg",
+      "approved_for_release": false
+    },
+    {
+      "title": "Zero Clearance",
+      "group": "combat",
+      "id": "sr.combat.zero-clearance",
+      "original_sha256": "1168ab79593be7429f5e73d766fa68c66fb9cd99e6c6c499b424792bbff49c07",
+      "runtime_sha256": "74697a07834dcac086ab5e1581e1416beaafada2743426d90fc47f605a97010a",
+      "runtime_file": "zero-clearance.ogg",
+      "approved_for_release": false
+    },
+    {
+      "title": "Tactical Surge",
+      "group": "combat",
+      "id": "sr.combat.tactical-surge",
+      "original_sha256": "a20eda08ed435642474c4611f602db3e92e439d9ec546746775594869a38137b",
+      "runtime_sha256": "3df9361177cdc61e5c97645388f2c5ff2b9d243b0beb983024e8bbfce74076b9",
+      "runtime_file": "tactical-surge.ogg",
+      "approved_for_release": false
+    },
+    {
+      "title": "Aftermath",
+      "group": "results",
+      "id": "sr.results.aftermath",
+      "original_sha256": "20e35e8f0d426f5c3611d608628db13ce51dc55ea3abf49b5b06bd50c51c9bda",
+      "runtime_sha256": "bf53291d906f263bb8cfe3037bc7c51062cdcc203227f6a5c226c4d50e845113",
+      "runtime_file": "aftermath.ogg",
+      "approved_for_release": false
+    }
+  ],
+  "next": [
+    "verify independent archive retrieval",
+    "confirm rights evidence",
+    "extend allowlist and results context; preserve opening priority",
+    "import identical runtime bytes into both projects",
+    "test web/native offline audio and transitions"
+  ]
+}
