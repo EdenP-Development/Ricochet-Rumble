@@ -24,7 +24,8 @@ try{
   const vp=width+'x'+height;
   async function clickAction(action){
    const el=page.locator('#menu button[data-action="'+action+'"]').first();
-   if(await el.count())await el.evaluate(e=>e.click());
+   if(await el.count()!==1)throw new Error('Missing menu action: '+action);
+   await el.evaluate(e=>e.click());
    await page.waitForTimeout(65);
   }
   async function scene(stage,opts={}){
@@ -176,7 +177,11 @@ try{
   await page.locator('#menu-button').evaluate(el=>el.click());await scene('pause');await clickAction('resume');
   await page.locator('#interact-btn').evaluate(el=>el.click());await scene('pilot-hud',{gameplay:true});
   await page.locator('#menu-button').evaluate(el=>el.click());await clickAction('close');
-  await clickAction('modes');await clickAction('scored_ffa');await page.waitForTimeout(180);await scene('scored-aim-hud',{gameplay:true});
+  await clickAction('modes');
+  await page.locator('#menu button[data-mode-id="scored_ffa"]').click();
+  await page.locator('#menu .mode-deploy').click();
+  await page.waitForFunction(()=>document.querySelector('#menu').classList.contains('hidden'));
+  await page.waitForTimeout(180);await scene('scored-aim-hud',{gameplay:true});
   await page.locator('#menu-button').evaluate(el=>el.click());await scene('scored-pause');
   await clickAction('resume');
   // Actual after-action HTML/CSS; deterministic presentation fixture only.
