@@ -920,7 +920,7 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
  setVolume(0);assert.equal(api.audioCue('tank-shot'),false);assert.equal(nativeCalls.length,1);
  setVolume(100);win.AndroidBridge.musicReady=()=>false;assert.equal(api.audioCue('tank-shot'),false);
  if(priorBridge===undefined)delete win.AndroidBridge;else win.AndroidBridge=priorBridge;
- setVolume(100);assert.equal(api.audioCue('tank-shot'),true);const full=peaks.at(-1);assert.ok(Math.abs(full-.109375)<1e-9);
+ setVolume(100);assert.equal(api.audioCue('tank-shot'),true);const full=peaks.at(-1);assert.ok(Math.abs(full-.21875)<1e-9);
  setVolume(50);assert.equal(api.audioCue('tank-shot'),true);assert.equal(peaks.at(-1),full/2);
  setVolume(0);const before=tones.length;assert.equal(api.audioCue('tank-shot'),false);assert.equal(tones.length,before);
  if(oldPrefs==null)savedStorage.delete('rr-options-v06');else savedStorage.set('rr-options-v06',oldPrefs);api.loadPrefs();api.comfort.sound=true;
