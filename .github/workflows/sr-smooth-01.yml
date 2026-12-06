@@ -29,6 +29,7 @@ jobs:
           node tests/beta1-match-arc-browser-qa.mjs
           node tests/ui-layout-geometry-v0948.mjs
           node tests/sr-floor-comparison.mjs
+          node tests/sr-unit-art-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
