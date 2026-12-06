@@ -162,6 +162,12 @@ try{
   await clickAction('modes');
   const paint=await page.locator('#menu .mode-tile[aria-pressed="true"]').evaluate(el=>({background:getComputedStyle(el).backgroundImage,shadow:getComputedStyle(el).boxShadow}));
   if(!paint.background.includes('linear-gradient')||paint.shadow==='none')throw new Error('FIELDGRID selected mode material not applied: '+JSON.stringify(paint));
+  const pager=await page.locator('#menu .mode-paged-screen').evaluate(el=>({dotsHidden:getComputedStyle(el.querySelector('.mode-page-dots')).display==='none',arrows:[...el.querySelectorAll('[data-page-step]')].every(b=>getComputedStyle(b).display==='none'),tiles:el.querySelectorAll('.mode-tile').length}));
+  if(!pager.dotsHidden||!pager.arrows||pager.tiles!==4)throw new Error('Single-page mode navigation: '+JSON.stringify(pager));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const motion=await page.locator('#menu .mode-deploy').evaluate(el=>getComputedStyle(el).transitionDuration);
+  if(motion.split(',').some(v=>parseFloat(v)>0))throw new Error('Reduced motion deploy transition: '+motion);
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await scene('modes');await clickAction('custom');await scene('custom');
   const preset=page.locator('details.custom-preset-fold');
   if(await preset.count()){await preset.locator('summary').evaluate(el=>el.click());await scene('custom-presets');}
