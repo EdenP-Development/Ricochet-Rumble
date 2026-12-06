@@ -3216,7 +3216,8 @@ function render(dt=STEP,alpha=1){const c=ctx;c.clearRect(0,0,W,H);c.save();if(sc
  const xmin=Math.max(-apronCells,Math.floor(left/tile)),xmax=Math.min(Math.ceil(worldW/tile)+apronCells,Math.ceil(right/tile)),ymin=Math.max(-apronCells,Math.floor(top/tile)),ymax=Math.min(Math.ceil(worldH/tile)+apronCells,Math.ceil(bottom/tile));
  for(let gy=ymin;gy<ymax;gy++)for(let gx=xmin;gx<xmax;gx++){
    const x=gx*tile,y=gy*tile,hash=(gx*19+gy*37+currentSeed%23)%11;
-   drawFloorTile(c,x,y,tile,hash,x<0||y<0||x>=worldW||y>=worldH);
+   // Direct drawing wins the Chromium comparison; cache is QA-only pending device evidence.
+   paintFloorTile(c,x,y,tile,hash,x<0||y<0||x>=worldW||y>=worldH);
  }
  // Forward Bay markings sit UNDER solid walls, leaving collision and
  // ricochet gameplay untouched. These are not capture flags or safe zones.
