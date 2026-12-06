@@ -2583,7 +2583,7 @@ function audioCue(kind,x=null,y=null){
    oscillator.type=cue.wave;
    oscillator.frequency.setValueAtTime(Math.max(30,start),t+delay);
    oscillator.frequency.exponentialRampToValueAtTime(Math.max(30,end),t+delay+duration);
-   const level=Math.max(.0002,cue.gain*3.125*falloff*vol*sfxVolume/100);
+   const level=Math.max(.0002,cue.gain*6.25*falloff*vol*sfxVolume/100);
    gain.gain.setValueAtTime(.0001,t+delay);
    gain.gain.linearRampToValueAtTime(level,t+delay+.009);
    gain.gain.exponentialRampToValueAtTime(.0001,t+delay+duration);
