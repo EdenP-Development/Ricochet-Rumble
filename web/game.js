@@ -3199,7 +3199,21 @@ function paintFloorTile(c,x,y,tile,hash,exterior){
    if(hash===4){c.fillStyle='#33454b';c.fillRect(x+tile-32,y+tile-24,20,8);c.fillStyle='#91773d';c.fillRect(x+tile-32,y+tile-26,8,2)}
    if(hash===8){c.fillStyle='#314c54';c.font='800 13px system-ui';c.textAlign='left';c.fillText('FG',x+17,y+tile-18)}
    if(hash===2){c.fillStyle='#564f3b';for(let stripe=0;stripe<4;stripe++)c.fillRect(x+65+stripe*12,y+tile-22,7,3)}
-   if(hash===10){c.strokeStyle='#345261';c.lineWidth=2;c.strokeRect(x+tile-40,y+tile-40,24,24)}
+   if(hash===10){
+    // Flush maintenance hatch: muted value, no collision-like outline.
+    c.fillStyle='#1b3440';c.fillRect(x+tile-40,y+tile-40,24,24);
+    c.strokeStyle='#345261';c.lineWidth=2;c.strokeRect(x+tile-40,y+tile-40,24,24);
+    c.fillStyle='#294650';for(let n=0;n<4;n++)c.fillRect(x+tile-35,y+tile-35+n*4,14,2);
+   }
+   if(hash===5){
+    // Recessed cable trench, kept within the floor panel.
+    c.fillStyle='#10232d';c.fillRect(x+12,y+54,28,14);
+    c.fillStyle='#2d4650';for(let n=0;n<5;n++)c.fillRect(x+15+n*5,y+56,2,10);
+   }
+   if(hash===7){
+    c.fillStyle='#263b44';c.fillRect(x+tile-42,y+14,28,3);
+    c.fillStyle='#3b4748';c.fillRect(x+tile-42,y+19,16,2);
+   }
 }
 function drawFloorTile(c,x,y,tile,hash,exterior){
  // Keep direct drawing as a fallback on unsupported canvas implementations.
@@ -3283,6 +3297,15 @@ function render(dt=STEP,alpha=1){const c=ctx;c.clearRect(0,0,W,H);c.save();if(sc
    c.fillStyle='#83a7b1';if(w.w>w.h)c.fillRect(w.x+7,w.y+3,Math.max(0,w.w-14),2);else c.fillRect(w.x+3,w.y+7,2,Math.max(0,w.h-14));
    c.fillStyle='#9b8250';if(w.w>w.h){if(w.w>70)c.fillRect(w.x+w.w/2-7,w.y+4,14,3)}else if(w.h>70)c.fillRect(w.x+4,w.y+w.h/2-7,3,14);
    c.fillStyle='#162a36';if(w.w>w.h){for(let x=w.x+25;x<w.x+w.w-10;x+=65)c.fillRect(x,w.y+7,3,4)}else for(let y=w.y+25;y<w.y+w.h-10;y+=65)c.fillRect(w.x+7,y,4,3);
+   // Reinforced cover: inset end plates and muted seam highlights.
+   // All added marks remain inside the authoritative wall rectangle.
+   if(w.w>=28&&w.h>=14&&w.w>w.h){
+    c.fillStyle='#203744';c.fillRect(w.x+5,w.y+5,5,w.h-10);c.fillRect(w.x+w.w-10,w.y+5,5,w.h-10);
+    c.fillStyle='#547380';c.fillRect(w.x+11,w.y+w.h-4,w.w-22,1);
+   }else if(w.h>=28&&w.w>=14){
+    c.fillStyle='#203744';c.fillRect(w.x+5,w.y+5,w.w-10,5);c.fillRect(w.x+5,w.y+w.h-10,w.w-10,5);
+    c.fillStyle='#547380';c.fillRect(w.x+w.w-4,w.y+11,1,w.h-22);
+   }
  }
  
 // CTF flag markers: visible game objects, not solid cover or pickups.
