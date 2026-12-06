@@ -894,6 +894,14 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
  assert.equal(win.__test.audioCue('board'),true);assert.equal(win.__test.audioCue('board'),false,'boarding cue throttled');
  assert.equal(win.__test.audioCue('exit'),true);assert.equal(win.__test.audioCue('exit'),false,'exit cue throttled');
  const api=win.__test,oldPrefs=savedStorage.get('rr-options-v06');
+ savedStorage.delete('rr-options-v06');api.loadPrefs();
+ assert.equal(node('music-volume').value,'50','fresh music default');
+ for(const v of [0,35,80,100]){
+  savedStorage.set('rr-options-v06',JSON.stringify({musicVolume:v}));api.loadPrefs();
+  assert.equal(node('music-volume').value,String(v),'explicit saved music volume preserved');
+ }
+ if(oldPrefs==null)savedStorage.delete('rr-options-v06');else savedStorage.set('rr-options-v06',oldPrefs);api.loadPrefs();
+
  const setVolume=(v)=>{const p=JSON.parse(oldPrefs||'{"settings":{},"comfort":{}}');p.comfort.sound=true;p.sfxVolume=v;savedStorage.set('rr-options-v06',JSON.stringify(p));api.loadPrefs();};
  setVolume(100);
  const priorBridge=win.AndroidBridge,nativeCalls=[];
