@@ -159,7 +159,10 @@ try{
   const licenses=page.locator('.help-more').filter({has:page.getByText('THIRD-PARTY LICENSES',{exact:true})});
   if(await licenses.count()){await licenses.locator('summary').evaluate(el=>el.click());await scene('help-licenses');await licenses.locator('summary').evaluate(el=>el.click());}
   await clickAction('help-back');
-  await clickAction('modes');await scene('modes');await clickAction('custom');await scene('custom');
+  await clickAction('modes');
+  const paint=await page.locator('#menu .mode-tile[aria-pressed="true"]').evaluate(el=>({background:getComputedStyle(el).backgroundImage,shadow:getComputedStyle(el).boxShadow}));
+  if(!paint.background.includes('linear-gradient')||paint.shadow==='none')throw new Error('FIELDGRID selected mode material not applied: '+JSON.stringify(paint));
+  await scene('modes');await clickAction('custom');await scene('custom');
   const preset=page.locator('details.custom-preset-fold');
   if(await preset.count()){await preset.locator('summary').evaluate(el=>el.click());await scene('custom-presets');}
   await clickAction('custom-back');await scene('modes-return');await clickAction('modes-back');
