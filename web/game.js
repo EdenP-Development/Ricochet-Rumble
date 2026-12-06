@@ -3036,8 +3036,7 @@ function visibleAlliedAimIndices(me){
  return eligible.sort((a,b)=>Math.hypot(state.tanks[a].x-state.tanks[me].x,state.tanks[a].y-state.tanks[me].y)-
   Math.hypot(state.tanks[b].x-state.tanks[me].x,state.tanks[b].y-state.tanks[me].y)).slice(0,2);
 }
-function drawAlliedAimTrace(c,i){
- const t=state.tanks[i];
+function drawAlliedAimTrace(c,i,t=state.tanks[i]){
  // The true CURRENT muzzle heading, not the bot's still-unreached plan.
  const path=traceProjectile(t,t.a,{maxDistance:t.onFoot?150:225,
   maxBounces:1,afterBounce:85,checkActors:false});
@@ -3137,7 +3136,7 @@ function drawEnemyBotCue(c,t,cue){
 // SR-SMOOTH: presentation-only history, never serialized or used by simulation.
 let renderHistory=null;
 function captureRenderHistory(){
- renderHistory={state,actors:state.tanks.map((t,i)=>({actor:t,x:t.x,y:t.y,a:t.a,onFoot:t.onFoot,vehicleId:t.vehicleId,lives:state.lives[i],shield:t.shield}))};
+ renderHistory={state,actors:state.tanks.map((t,i)=>({actor:t,x:t.x,y:t.y,a:t.a,onFoot:t.onFoot,vehicleId:t.vehicleId,lives:state.lives[i],shield:t.shield,vx:t.vx,vy:t.vy,trackLeft:t.trackLeft||0,trackRight:t.trackRight||0}))};
 }
 function visualActor(t,i,alpha){
  const p=renderHistory?.state===state?renderHistory.actors[i]:null;
@@ -3145,7 +3144,9 @@ function visualActor(t,i,alpha){
     p.lives!==state.lives[i]||state.lives[i]<=0||t.shield>p.shield+.1||
     Math.hypot(t.x-p.x,t.y-p.y)>16)return t;
  const a=clamp(alpha,0,1),turn=Math.atan2(Math.sin(t.a-p.a),Math.cos(t.a-p.a));
- return {...t,x:p.x+(t.x-p.x)*a,y:p.y+(t.y-p.y)*a,a:p.a+turn*a};
+ const blend=(before,after)=>Number.isFinite(before)&&Number.isFinite(after)?before+(after-before)*a:after;
+ return {...t,x:p.x+(t.x-p.x)*a,y:p.y+(t.y-p.y)*a,a:p.a+turn*a,
+  vx:blend(p.vx,t.vx),vy:blend(p.vy,t.vy),trackLeft:blend(p.trackLeft,t.trackLeft||0),trackRight:blend(p.trackRight,t.trackRight||0)};
 }
 function render(dt=STEP,alpha=1){const c=ctx;c.clearRect(0,0,W,H);c.save();if(screenKick>0)c.translate(Math.sin(visualClock*130)*screenKick,Math.cos(visualClock*98)*screenKick*.5);// Widened tactical camera. The perimeter includes enough rendered exterior
  // floor tiles so wide Android screens do not reveal blank side gutters.
@@ -3289,7 +3290,7 @@ for(const bump of bumpers){const glow=2.8*Math.sin(visualClock*4);c.beginPath();
   c.closePath();c.fillStyle='#ffffff';c.fill();
  }}
  // Friendly dotted paths are quiet secondary information; show at most two.
- if(!lanSpectating)for(const i of visibleAlliedAimIndices(me))drawAlliedAimTrace(c,i);
+ if(!lanSpectating)for(const i of visibleAlliedAimIndices(me))drawAlliedAimTrace(c,i,visualActor(state.tanks[i],i,alpha));
  if(releaseMode()&&(fireAim.pointerId!==null||releaseShot)){
   const t=state.tanks[mode==='guest'?1:0],aim=releaseShot??(fireAim.active?fireAim:null);
   drawTrajectoryPreview(c,t,aim?Math.atan2(aim.y,aim.x):t.a);
@@ -3298,7 +3299,7 @@ for(const bump of bumpers){const glow=2.8*Math.sin(visualClock*4);c.beginPath();
  for(let i=0;i<state.tanks.length;i++){
   if(!lanBotSeat(i))continue;
   const cue=enemyBotCue(i,mode==='guest'?1:0);
-  if(cue)drawEnemyBotCue(c,state.tanks[i],cue);
+  if(cue){const visual=visualActor(state.tanks[i],i,alpha);drawEnemyBotCue(c,visual,{...cue,angle:visual.a});}
  }
  for(const b of state.bullets){
    const foot=b.kind==='sidearm',heavy=b.kind==='mech';
