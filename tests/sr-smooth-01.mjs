@@ -27,4 +27,12 @@ for(const change of [t=>t.onFoot=false,t=>t.vehicleId=2,t=>t.shield=1.8,t=>t.x=1
 }
 s=ctx.setup();s.tanks[0].x=4;s.lives[0]=2;assert.equal(ctx.sample(.5).x,4);
 s=ctx.setup();s.tanks[0].x=4;ctx.reset();assert.equal(ctx.sample(.5).x,4);
+s=ctx.setup();t=s.tanks[0];Object.assign(t,{vx:0,vy:0,trackLeft:10,trackRight:20});ctx.capture();
+Object.assign(t,{x:4,vx:240,vy:60,trackLeft:14,trackRight:28});
+const visual=ctx.sample(.25);
+assert.equal(visual.vx,60);assert.equal(visual.vy,15);
+assert.equal(visual.trackLeft,11);assert.equal(visual.trackRight,22);
+assert.equal(t.trackLeft,14);assert.equal(t.vx,240);
+assert.ok(source.includes('drawAlliedAimTrace(c,i,visualActor(state.tanks[i],i,alpha))'));
+assert.ok(source.includes('drawEnemyBotCue(c,visual,{...cue,angle:visual.a})'));
 console.log('PASS: mirrored runtime, interpolation, 60/90/120/144 Hz cadence, angle wrap and discontinuities');
