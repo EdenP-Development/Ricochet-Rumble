@@ -4394,3 +4394,24 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 #menu #panel :is(.home-deploy,.home-action-grid>button,.mode-tile,.mode-deploy):active:not(:disabled){
  filter:brightness(.88);
 }
+
+/* SR-VISUAL-05: single-page navigation has no actionable destinations.
+   Preserve the tile grid width/position; hide only redundant controls. */
+#menu #panel .mode-page-nav>button[hidden]{display:none}
+#menu #panel .mode-page-nav:has(>button[hidden]) .mode-tile-grid{grid-column:2}
+#menu #panel .mode-page-dots[hidden]{display:none}
+/* Paint-only feedback; no entrance delays, transforms or hitbox movement. */
+@media(prefers-reduced-motion:no-preference){
+ #menu #panel :is(.home-deploy,.home-action-grid>button,.mode-deploy){
+  transition:filter 110ms ease-out;
+ }
+ #after-action:not(.hidden) .aa-panel{animation:sr-report-material-in 150ms ease-out}
+}
+@keyframes sr-report-material-in{
+ from{box-shadow:inset 0 1px 0 #c8e1e32b,0 4px 18px #06131c00}
+ to{box-shadow:inset 0 1px 0 #c8e1e32b,0 4px 18px #06131c80}
+}
+@media(prefers-reduced-motion:reduce){
+ #menu #panel :is(.home-deploy,.home-action-grid>button,.mode-deploy),
+ #after-action .aa-panel{transition:none;animation:none}
+}
