@@ -2731,10 +2731,25 @@ function drawTopTank(c,paint,parked=false,trackLeft=0,trackRight=0,recoil=0,susp
  c.fillStyle='#3d6673';c.fillRect(-17,-11,7,22);
  c.fillStyle=skin.armor;c.fillRect(-12,-10,24,20);c.strokeRect(-12,-10,24,20);
  c.fillStyle=skin.light;c.fillRect(-7,-5,8,10);
+ // FIELDGRID armor finish: recessed engine grille, mirrored armor seams,
+ // and a compact command hatch. All details stay inside the existing hull.
+ c.fillStyle='#0b202b';c.fillRect(-20,-8,5,16);
+ c.fillStyle='#64808a';for(let n=0;n<4;n++)c.fillRect(-19,-7+n*4,3,1);
+ for(const side of [-1,1]){
+  c.save();c.scale(1,side);
+  c.fillStyle=skin.light;c.fillRect(-12,12,24,1);
+  c.fillStyle=skin.shadow;c.fillRect(13,8,6,5);
+  c.fillStyle=skin.team;c.fillRect(15,10,3,2);
+  c.restore();
+ }
+ c.fillStyle='#102631';c.fillRect(-5,-4,5,8);
+ c.fillStyle=skin.light;c.fillRect(-4,-3,3,1);
  // A single centerline weapon (not an extra sideways track or misaligned gun).
  c.fillStyle='#081924';c.fillRect(10,-6,25,12);c.strokeRect(10,-6,25,12);
  c.fillStyle='#477e8b';c.fillRect(13,-3,22,6);
  c.fillStyle=skin.armor;c.fillRect(33,-5,6,10);
+ c.fillStyle='#233c48';c.fillRect(23,-3,3,6);
+ c.fillStyle='#77949e';c.fillRect(14,-3,8,1);
  c.fillStyle='#eaf9f5';c.fillRect(38,-3,3,6);
  if(parked){c.strokeStyle='#83bba9';c.lineWidth=1.7;c.strokeRect(-29,-30,58,60)}
  c.restore();
@@ -2752,15 +2767,27 @@ function drawTopMech(c,paint,parked=false,stride=0,recoil=0,bob=0,skinId='fieldg
    c.fillStyle='#111f2c';c.fillRect(-25,12,17,12);c.fillRect(-22,19,15,17);
    c.fillStyle=skin.armor;c.fillRect(-23,15,12,9);c.strokeRect(-23,15,12,9);
    c.fillStyle='#6c84a0';c.fillRect(-20,28,16,7);c.strokeRect(-20,28,16,7);
+   // Joint cover and boot traction follow the existing articulated gait.
+   c.fillStyle='#26394a';c.fillRect(-19,25,10,4);
+   c.fillStyle='#a0b3bc';c.fillRect(-18,29,11,1);
+   c.fillStyle='#34495b';c.fillRect(-16,32,2,3);c.fillRect(-10,32,2,3);
    // Forward shoulder/arm, separated visibly from the torso.
    c.fillStyle=skin.armor;c.fillRect(2,17,17,12);c.strokeRect(2,17,17,12);
    c.fillStyle='#192a3e';c.fillRect(13,19,12,7);c.strokeRect(13,19,12,7);
+   c.fillStyle=skin.light;c.fillRect(4,18,11,2);
+   c.fillStyle=skin.team;c.fillRect(5,25,5,2);
+   c.fillStyle='#718899';c.fillRect(17,20,5,1);
    c.restore();
  }
  c.fillStyle='#17283a';c.fillRect(-14,-17,32,34);
  c.fillStyle=skin.armor;c.fillRect(-13,-15,27,30);c.strokeRect(-13,-15,27,30);
  c.fillStyle=skin.shadow;c.fillRect(-8,-10,16,20);
  c.fillStyle=skin.light;c.fillRect(-3,-8,9,16);
+ // Cockpit glass and rear cooling vents are distinct from tank armor.
+ c.fillStyle='#102b39';c.fillRect(-1,-6,6,12);
+ c.fillStyle='#86b3bd';c.fillRect(3,-5,1,10);
+ c.fillStyle='#263a4b';c.fillRect(-12,-8,4,16);
+ c.fillStyle='#6b8495';for(let n=0;n<4;n++)c.fillRect(-11,-7+n*4,2,1);
  c.fillStyle='#162639';c.fillRect(12,-6,20,12);c.strokeRect(12,-6,20,12);
  c.fillStyle=skin.armor;c.fillRect(27,-5,8,10);c.fillStyle='#e6f8ff';c.fillRect(33,-3,5,6);
  if(parked){c.strokeStyle='#cfb4fd';c.lineWidth=2;c.strokeRect(-29,-38,67,76)}
@@ -2854,6 +2881,10 @@ function drawTopPilot(c,paint,shooting=false,stride=0,recoil=0,bob=0,skinId='fie
  c.fillStyle=skin.light;c.fillRect(-14,-8,3,15);
  c.fillStyle='#132c38';c.fillRect(-19,-5,4,10);
  c.fillStyle=skin.trim;c.fillRect(-17,-8,2,3);
+ // Compact rear equipment pack and vest webbing, no silhouette expansion.
+ c.fillStyle='#203943';c.fillRect(-17,-4,5,8);
+ c.fillStyle=skin.light;c.fillRect(-16,-3,3,1);
+ c.fillStyle='#152c36';c.fillRect(-10,-6,2,12);
  c.restore();
  // Mirrored shoulder plates gently counter-shift along the pilot's forward
  // axis; the actual two-hand gun hold remains fixed and fully aligned.
@@ -2890,6 +2921,8 @@ function drawTopPilot(c,paint,shooting=false,stride=0,recoil=0,bob=0,skinId='fie
  c.fillStyle=armorPaint;c.fillRect(-8,-9,17,18);
  c.fillStyle=skin.shadow;c.fillRect(-7,4,15,4);
  c.fillStyle=skin.light;c.fillRect(-6,-9,11,3);
+ c.fillStyle=skin.shadow;c.fillRect(-5,-3,2,6);
+ c.fillStyle=skin.trim;c.fillRect(-2,-1,5,2);
  // Narrow forward visor band makes facing direction visible at zoomed-out scale.
  c.fillStyle='#112a36';c.fillRect(6,-6,5,12);
  c.fillStyle=skin.trim;c.fillRect(9,-5,2,10);
