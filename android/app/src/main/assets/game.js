@@ -2550,29 +2550,40 @@ function previewSfx(){
  if(!audioCue('tank-shot'))return false;
  lastSfxPreview=now;return true;
 }
+// Distances are world units, independent of camera zoom or display size.
+const SFX_RANGE_TILES=Object.freeze({'tank-shot':9,'mech-shot':8,'pilot-shot':5,'armor-hit':5,'pilot-hit':4,'eject':5,'ricochet':3.5,'bumper':3,'barrier':4,'pickup':2.5});
+function sfxDistanceGain(kind,distance){
+ const range=SFX_RANGE_TILES[kind];
+ if(!range)return 1;
+ if(!Number.isFinite(distance)||distance<0)return 0;
+ // Full volume within half a tile, then quadratic fade to true silence.
+ return Math.pow(Math.max(0,Math.min(1,(range*132-distance)/((range-.5)*132))),2);
+}
 function audioCue(kind,x=null,y=null){
  if(!comfort.sound)return false;
  if(sfxVolume===0)return false;
  const cue=AUDIO_CUES[kind];if(!cue)return false;
+ const me=state?.tanks?.[mode==='guest'?1:0];
+ const distance=Number.isFinite(x)&&Number.isFinite(y)&&me?Math.hypot(x-me.x,y-me.y):0;
+ const falloff=sfxDistanceGain(kind,distance);
+ if(falloff<=0)return false;
  const now=performance.now();
  if(now-(lastAudioCue.get(kind)??-1e9)<(cue.minGap||0))return false;
  if(typeof window.AndroidBridge?.playEffect==='function'){
   if(!recordedMusicReady())return false;
-  const me=state?.tanks?.[mode==='guest'?1:0],distance=Number.isFinite(x)&&Number.isFinite(y)&&me?Math.hypot(x-me.x,y-me.y):0;
-  try{window.AndroidBridge.playEffect(kind,Math.max(.09,1-distance/1000)*sfxVolume/100);lastAudioCue.set(kind,now);return true;}catch(_){return false;}
+  try{window.AndroidBridge.playEffect(kind,falloff*sfxVolume/100);lastAudioCue.set(kind,now);return true;}catch(_){return false;}
  }
  try{
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
   if(!window.rrAudio)window.rrAudio=new AC();
   const ac=window.rrAudio;if(ac.state==='suspended'||ac.state==='interrupted')ac.resume()?.catch?.(()=>{});
-  const me=state?.tanks?.[mode==='guest'?1:0],distance=Number.isFinite(x)&&Number.isFinite(y)&&me?Math.hypot(x-me.x,y-me.y):0;
-  const falloff=Math.max(.09,1-distance/1000),t=ac.currentTime;
+  const t=ac.currentTime;
   function tone(start,end,delay=0,vol=1,duration=cue.duration){
    const oscillator=ac.createOscillator(),gain=ac.createGain();
    oscillator.type=cue.wave;
    oscillator.frequency.setValueAtTime(Math.max(30,start),t+delay);
    oscillator.frequency.exponentialRampToValueAtTime(Math.max(30,end),t+delay+duration);
-   const level=Math.max(.0002,cue.gain*2.5*falloff*vol*sfxVolume/100);
+   const level=Math.max(.0002,cue.gain*3.125*falloff*vol*sfxVolume/100);
    gain.gain.setValueAtTime(.0001,t+delay);
    gain.gain.linearRampToValueAtTime(level,t+delay+.009);
    gain.gain.exponentialRampToValueAtTime(.0001,t+delay+duration);
