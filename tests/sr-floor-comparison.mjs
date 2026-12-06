@@ -19,8 +19,10 @@ try{
    c.setTransform(1,0,0,1,0,0);
   }
   const results=[];
+  const preview=document.createElement('canvas');preview.width=1056;preview.height=792;document.body.style.margin='0';document.body.append(preview);
   for(const zoom of [.69,.73,.94,1]){
    frame(paintFloorTile,zoom,17.3);const a=c.getImageData(0,0,canvas.width,canvas.height).data;
+   if(zoom===.94)preview.getContext('2d').drawImage(canvas,0,0);
    frame(drawFloorTile,zoom,17.3);const b=c.getImageData(0,0,canvas.width,canvas.height).data;
    let sum=0,changed=0,max=0;
    for(let i=0;i<a.length;i+=4){let d=0;for(let k=0;k<3;k++){const v=Math.abs(a[i+k]-b[i+k]);sum+=v;d=Math.max(d,v);max=Math.max(max,v);}if(d>8)changed++;}
@@ -44,6 +46,7 @@ try{
  assert.equal(rows.length,4);
  for(const row of rows)assert.ok(Object.values(row).filter(v=>typeof v==='number').every(Number.isFinite));
  fs.mkdirSync('qa-layout',{recursive:true});
+ await page.locator('canvas').screenshot({path:'qa-layout/fieldgrid-floor-preview.png'});
  fs.writeFileSync('qa-layout/floor-comparison.json',JSON.stringify({scope:'Isolated 130-tile canvas stress fixture, headless Chromium; timings include readback; not full match FPS or physical acceptance',rows},null,2));
  console.log('SR_FLOOR_COMPARISON '+JSON.stringify(rows));
 }finally{await browser.close();}
