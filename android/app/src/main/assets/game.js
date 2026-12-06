@@ -322,7 +322,8 @@ function doBackupAction(action){
 
 
 const CUSTOM_PRESETS_KEY='rr-custom-presets-v1';
-let musicVolume=100,sfxVolume=100;
+const DEFAULT_MUSIC_VOLUME=35;
+let musicVolume=DEFAULT_MUSIC_VOLUME,sfxVolume=100;
 let comfort={sound:true,music:true,shake:false,autoFire:false,leftHanded:false,pilotAssist:false,pilotRelease:false,releaseFire:true,alliedTraces:true},fixedAccumulator=0;
 let selectedRules={botCount:2,bulletCap:4,startLives:2,teamMode:'ffa',botSkill:'normal',mapSize:'small'};
 // v0.9.22 / Slice A: stable solo presets backed by CURRENT survival combat, not proposed score modes.
@@ -761,7 +762,7 @@ function applyPlaylistUI(){
    status.textContent=!count?'SELECT AT LEAST ONE MODE':count+' SELECTED · '+(scored?scored+' SCORING TRIAL'+(scored===1?'':'S')+' ENABLED':'SURVIVAL MODES ONLY');
  }
 }
-function loadPrefs(){musicVolume=100;sfxVolume=100;try{const p=JSON.parse(window.localStorage?.getItem(PREF_KEY)||'null');if(p){if(Number.isInteger(p.musicVolume)&&p.musicVolume>=0&&p.musicVolume<=100)musicVolume=p.musicVolume;if(Number.isInteger(p.sfxVolume)&&p.sfxVolume>=0&&p.sfxVolume<=100)sfxVolume=p.sfxVolume;const st=p.settings||{};selectedRules={mapSize:MAP_SIZES[st.mapSize]?st.mapSize:'small',botCount:Number.isInteger(st.botCount)&&st.botCount>=0&&st.botCount<=4?st.botCount:2,bulletCap:[1,2,3,4,5,8].includes(st.bulletCap)?st.bulletCap:4,startLives:[2,3,5].includes(st.startLives)?st.startLives:2,teamMode:['ffa','coop','teams'].includes(st.teamMode)?st.teamMode:'ffa',botSkill:['casual','normal','spicy'].includes(st.botSkill)?st.botSkill:'normal'};for(const key of Object.keys(comfort))if(typeof p.comfort?.[key]==='boolean')comfort[key]=p.comfort[key];if(p.playlist?.version===1&&Array.isArray(p.playlist.enabled))setPlaylistModes(p.playlist.enabled)}}catch(_){}loadCustomDraft();loadCustomPresets();applyPrefsToUI()}
+function loadPrefs(){musicVolume=DEFAULT_MUSIC_VOLUME;sfxVolume=100;try{const p=JSON.parse(window.localStorage?.getItem(PREF_KEY)||'null');if(p){if(Number.isInteger(p.musicVolume)&&p.musicVolume>=0&&p.musicVolume<=100)musicVolume=p.musicVolume;if(Number.isInteger(p.sfxVolume)&&p.sfxVolume>=0&&p.sfxVolume<=100)sfxVolume=p.sfxVolume;const st=p.settings||{};selectedRules={mapSize:MAP_SIZES[st.mapSize]?st.mapSize:'small',botCount:Number.isInteger(st.botCount)&&st.botCount>=0&&st.botCount<=4?st.botCount:2,bulletCap:[1,2,3,4,5,8].includes(st.bulletCap)?st.bulletCap:4,startLives:[2,3,5].includes(st.startLives)?st.startLives:2,teamMode:['ffa','coop','teams'].includes(st.teamMode)?st.teamMode:'ffa',botSkill:['casual','normal','spicy'].includes(st.botSkill)?st.botSkill:'normal'};for(const key of Object.keys(comfort))if(typeof p.comfort?.[key]==='boolean')comfort[key]=p.comfort[key];if(p.playlist?.version===1&&Array.isArray(p.playlist.enabled))setPlaylistModes(p.playlist.enabled)}}catch(_){}loadCustomDraft();loadCustomPresets();applyPrefsToUI()}
 function applyPrefsToUI(){const picks={mapSize:selectedRules.mapSize,botCount:selectedRules.botCount,bulletCap:selectedRules.bulletCap,startLives:selectedRules.startLives,teamMode:selectedRules.teamMode,botSkill:selectedRules.botSkill};const ids={mapSize:'map-size',botCount:'bot-count',bulletCap:'bullet-cap',startLives:'lives-choice',teamMode:'team-choice',botSkill:'bot-skill'};for(const [key,id] of Object.entries(ids)){const el=document.getElementById(id);if(el&&el.options&&[...el.options].some(o=>o.value===String(picks[key])))el.value=String(picks[key])}for(const key of Object.keys(comfort)){const el=document.getElementById('pref-'+key);if(el)el.checked=comfort[key]}const preview=document.getElementById('sfx-preview');if(preview)preview.disabled=!comfort.sound||sfxVolume===0;const sfxSlider=document.getElementById('sfx-volume');if(sfxSlider){sfxSlider.value=String(sfxVolume);sfxSlider.disabled=!comfort.sound;}const sfxLabel=document.getElementById('sfx-volume-value');if(sfxLabel)sfxLabel.textContent=sfxVolume+'%';const musicSlider=document.getElementById('music-volume');if(musicSlider){musicSlider.value=String(musicVolume);musicSlider.disabled=!comfort.music;}const musicLabel=document.getElementById('music-volume-value');if(musicLabel)musicLabel.textContent=musicVolume+'%';const el=document.getElementById('fire-mode');if(el)el.textContent=comfort.autoFire?'AUTO ON':comfort.releaseFire?'AIM · RELEASE':'HOLD TO FIRE';document.querySelector('.battlefield')?.classList.toggle('swap-controls',comfort.leftHanded);applyPlaylistUI();}
 function releaseControls(){touch.clear();pressed.clear();releaseShot=null;remoteReleaseShot=null;clearStick();clearFireAim();for(const el of document.querySelectorAll('[data-key]'))el.classList.remove('active')}
 
@@ -2466,14 +2467,17 @@ const AUDIO_CUES={
 let musicGesture=false,musicNext=0,musicStep=0,musicScene='';
 function armMusic(){
  musicGesture=true;
- if(window.SRMusic){syncRecordedMusic();if(recordedMusicReady())window.SRMusic.unlock();return;}
- if(!comfort.music)return;
- try{
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC)return;
-  if(!window.rrAudio)window.rrAudio=new AC();
-  if(window.rrAudio.state==='suspended')window.rrAudio.resume();
- }catch(_){}
+ // Unlock procedural effects independently of the recorded soundtrack.
+ if(comfort.sound||(comfort.music&&!window.SRMusic)){
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(AC){
+    if(!window.rrAudio)window.rrAudio=new AC();
+    if(window.rrAudio.state==='suspended'||window.rrAudio.state==='interrupted')window.rrAudio.resume()?.catch?.(()=>{});
+   }
+  }catch(_){}
+ }
+ if(window.SRMusic){syncRecordedMusic();if(recordedMusicReady())window.SRMusic.unlock();}
 }
 document.addEventListener('pointerdown',armMusic,{passive:true});
 // Recorded music remains dormant with an empty manifest; the legacy music
@@ -2555,7 +2559,7 @@ function audioCue(kind,x=null,y=null){
  try{
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
   if(!window.rrAudio)window.rrAudio=new AC();
-  const ac=window.rrAudio;if(ac.state==='suspended')ac.resume();
+  const ac=window.rrAudio;if(ac.state==='suspended'||ac.state==='interrupted')ac.resume()?.catch?.(()=>{});
   const me=state?.tanks?.[mode==='guest'?1:0],distance=Number.isFinite(x)&&Number.isFinite(y)&&me?Math.hypot(x-me.x,y-me.y):0;
   const falloff=Math.max(.09,1-distance/1000),t=ac.currentTime;
   function tone(start,end,delay=0,vol=1,duration=cue.duration){
@@ -2563,7 +2567,7 @@ function audioCue(kind,x=null,y=null){
    oscillator.type=cue.wave;
    oscillator.frequency.setValueAtTime(Math.max(30,start),t+delay);
    oscillator.frequency.exponentialRampToValueAtTime(Math.max(30,end),t+delay+duration);
-   const level=Math.max(.0002,cue.gain*falloff*vol*sfxVolume/100);
+   const level=Math.max(.0002,cue.gain*2.5*falloff*vol*sfxVolume/100);
    gain.gain.setValueAtTime(.0001,t+delay);
    gain.gain.linearRampToValueAtTime(level,t+delay+.009);
    gain.gain.exponentialRampToValueAtTime(.0001,t+delay+duration);
