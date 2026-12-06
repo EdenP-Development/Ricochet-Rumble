@@ -1,7 +1,7 @@
 name: SR smooth movement QA
 on:
   push:
-    branches: [polish/sr-smooth-01]
+    branches: [polish/sr-smooth-01, integration/sr-beta1-polish-audio]
 permissions:
   contents: read
 jobs:
