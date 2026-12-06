@@ -110,26 +110,7 @@ jobs:
           for track in web/assets/music/*.ogg; do
             cmp "$track" <(unzip -p "$apk" "assets/assets/music/$(basename "$track")")
           done
-          test "$(unzip -Z1 "$apk" | grep -cE '^assets/assets/music/[^/]+[.]ogg
-          cp "$apk" dist/Sector-Rebound-Beta1-UNSIGNED-STAGING.apk
-          sha256sum dist/Sector-Rebound-Beta1-UNSIGNED-STAGING.apk > dist/SHA256SUMS
-          printf 'SOURCE=%s\nCHANNEL=unsigned-staging\nOWNER_APPROVAL=PENDING\nNOT_INSTALLABLE_OR_PUBLIC=true\n' "$GITHUB_SHA" > dist/verification.txt
-      - name: Verify ordinary debug lane remains unchanged
-        working-directory: android
-        run: gradle --no-daemon :app:assembleDebug -PsrSpudacusStartupQA=true
-      - name: Verify existing isolated review identity
-        run: |
-          set -euo pipefail
-          apk=android/app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "name='com.playereden.ricochetrumble.spudacusqa' versionCode='50'"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SR-HUB-05-UNSIGNED-STAGING-NOT-FOR-INSTALL
-          path: dist/
-          if-no-files-found: error
-          retention-days: 14
-)" -eq 7
+          test "$(unzip -Z1 "$apk" | grep -cE '^assets/assets/music/[^/]+[.]ogg$')" -eq 7
           node tools/verify-hybrid-menu-bundle.mjs --apk="$apk"
           cp "$apk" dist/Sector-Rebound-Beta1-UNSIGNED-STAGING.apk
           sha256sum dist/Sector-Rebound-Beta1-UNSIGNED-STAGING.apk > dist/SHA256SUMS
