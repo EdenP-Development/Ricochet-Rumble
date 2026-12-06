@@ -28,6 +28,7 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node tests/beta1-match-arc-browser-qa.mjs
           node tests/ui-layout-geometry-v0948.mjs
+          node tests/sr-floor-comparison.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
