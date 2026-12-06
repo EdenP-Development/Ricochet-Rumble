@@ -3358,7 +3358,12 @@ for(const bump of bumpers){const glow=2.8*Math.sin(visualClock*4);c.beginPath();
    if(t.ejectAnim>0){c.save();c.globalAlpha=Math.min(.7,t.ejectAnim/.62);c.strokeStyle='#e5faff';c.lineWidth=2;c.beginPath();c.arc(t.x,t.y,18+(1-t.ejectAnim/.62)*22,0,Math.PI*2);c.stroke();c.restore();}
  }else{
  if(t.shield>0){c.globalAlpha=.65+.25*Math.sin(t.shield*15)}
- (currentVehicle(t)?.type==='mech'?drawTopMech(c,paint,false,Math.sin(visualClock*10+i*1.9)*Math.min(3.2,Math.hypot(t.vx,t.vy)/55),t.recoil||0,Math.sin(visualClock*20+i*3.8)*Math.min(.65,Math.hypot(t.vx,t.vy)/320),mode==='solo'&&i===0?equippedPaint:'fieldgrid.standard'):drawTopTank(c,paint,false,t.trackLeft||0,t.trackRight||0,t.recoil||0,Math.min(1,Math.hypot(t.vx,t.vy)/240),mode==='solo'&&i===0?equippedPaint:'fieldgrid.standard'));if(t.flash>0){c.fillStyle='#fff3a0';c.beginPath();c.arc(39,0,8+t.flash*70,0,Math.PI*2);c.fill()}c.restore();
+ (currentVehicle(t)?.type==='mech'?drawTopMech(c,paint,false,Math.sin(visualClock*10+i*1.9)*Math.min(3.2,Math.hypot(t.vx,t.vy)/55),t.recoil||0,Math.sin(visualClock*20+i*3.8)*Math.min(.65,Math.hypot(t.vx,t.vy)/320),mode==='solo'&&i===0?equippedPaint:'fieldgrid.standard'):drawTopTank(c,paint,false,t.trackLeft||0,t.trackRight||0,t.recoil||0,Math.min(1,Math.hypot(t.vx,t.vy)/240),mode==='solo'&&i===0?equippedPaint:'fieldgrid.standard'));if(t.flash>0){
+  const muzzle=currentVehicle(t)?.type==='mech'?38:41;
+  const flare=clamp(t.flash*70,0,8);
+  c.fillStyle='#edb66e';c.beginPath();c.moveTo(muzzle-2,-3);c.lineTo(muzzle+flare+5,0);c.lineTo(muzzle-2,3);c.closePath();c.fill();
+  c.fillStyle='#fff3ca';c.fillRect(muzzle, -2,Math.max(2,flare),4);
+ }c.restore();
  if(isPilotMatch()){const v=state.vehicles?.[t.vehicleId];if(v){c.fillStyle='#16313b';c.fillRect(t.x-19,t.y+29,38,5);c.fillStyle='#79eab2';c.fillRect(t.x-19,t.y+29,38*v.armor/vehicleDef(v).armor,5);}}}
  if(t.powerType&&t.powerTimer>0&&PICKUPS[t.powerType]){c.fillStyle=PICKUPS[t.powerType].color;c.font='800 10px monospace';c.textAlign='center';c.fillText(PICKUPS[t.powerType].name+' '+Math.ceil(t.powerTimer)+'s',t.x,t.y+49)}
  if(t.shield>0){c.beginPath();c.arc(t.x,t.y,32+Math.sin(t.shield*10)*2,0,Math.PI*2);c.strokeStyle=paint;c.globalAlpha=clamp(t.shield/1.8*(t.onFoot?.42:.8),0,t.onFoot?.42:.8);c.lineWidth=t.onFoot?1.8:3;c.stroke();c.globalAlpha=1}
@@ -3404,6 +3409,30 @@ for(const bump of bumpers){const glow=2.8*Math.sin(visualClock*4);c.beginPath();
    if(fx.kind==='armor'){c.moveTo(fx.x,fx.y-radius);c.lineTo(fx.x+radius,fx.y);c.lineTo(fx.x,fx.y+radius);c.lineTo(fx.x-radius,fx.y);c.closePath();}
    else c.arc(fx.x,fx.y,radius,0,Math.PI*2);
    c.stroke();
+   // Short, deterministic secondary marks use existing event lifetime only.
+   // No added particles, timers, simulation state or LAN payload.
+   if(fx.kind==='bounce'&&progress<.65){
+    c.strokeStyle=fx.cue==='bumper'?'#ffd67d':'#d4edf5';
+    c.lineWidth=1.5;c.beginPath();
+    for(let n=0;n<5;n++){
+     const a=n*Math.PI*2/5+.3,inner=3+progress*13,outer=inner+7*(1-progress);
+     c.moveTo(fx.x+Math.cos(a)*inner,fx.y+Math.sin(a)*inner);
+     c.lineTo(fx.x+Math.cos(a)*outer,fx.y+Math.sin(a)*outer);
+    }
+    c.stroke();
+   }
+   if(fx.kind==='guard'){
+    c.strokeStyle='#bfa6ff';c.lineWidth=1.5;c.beginPath();
+    for(let n=0;n<6;n++){
+     const a=n*Math.PI/3,rr=radius*.78;
+     const x=fx.x+Math.cos(a)*rr,y=fx.y+Math.sin(a)*rr;
+     if(n===0)c.moveTo(x,y);else c.lineTo(x,y);
+    }
+    c.closePath();c.stroke();
+   }
+   if(fx.kind==='armor'&&progress<.45){
+    c.fillStyle='#e3f6fa';c.fillRect(fx.x-2,fx.y-2,4,4);
+   }
    if((fx.kind==='armor'||fx.kind==='hit'||fx.kind==='eject')&&progress<.76){
     const rays=fx.kind==='eject'?9:fx.kind==='armor'?4:7;
     c.lineWidth=fx.kind==='eject'?3:2;
