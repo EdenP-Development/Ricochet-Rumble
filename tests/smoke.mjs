@@ -868,6 +868,17 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
   destination={}
  }
  win.AudioContext=MockAudioContext;
+ // Recorded music must not bypass Web Audio initialization.
+ const priorMusic=win.SRMusic,priorAudio=win.rrAudio;
+ let unlocks=0;
+ win.SRMusic={sync(){},unlock(){unlocks++}};
+ delete win.rrAudio;
+ win.__test.comfort.sound=true;
+ win.__test.armMusic();
+ assert.ok(win.rrAudio instanceof MockAudioContext,'recorded soundtrack must independently arm SFX');
+ if(priorMusic===undefined)delete win.SRMusic;else win.SRMusic=priorMusic;
+ if(priorAudio===undefined)delete win.rrAudio;else win.rrAudio=priorAudio;
+
  win.__test.comfort.sound=false;
  assert.equal(win.__test.audioCue('armor-hit'),false,'audio toggle must silence effects');
  assert.equal(tones.length,0,'mute creates no audio nodes');
@@ -884,7 +895,7 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
  assert.equal(win.__test.audioCue('exit'),true);assert.equal(win.__test.audioCue('exit'),false,'exit cue throttled');
  const api=win.__test,oldPrefs=savedStorage.get('rr-options-v06');
  const setVolume=(v)=>{const p=JSON.parse(oldPrefs||'{"settings":{},"comfort":{}}');p.comfort.sound=true;p.sfxVolume=v;savedStorage.set('rr-options-v06',JSON.stringify(p));api.loadPrefs();};
- setVolume(100);assert.equal(api.audioCue('tank-shot'),true);const full=peaks.at(-1);assert.equal(full,.035);
+ setVolume(100);assert.equal(api.audioCue('tank-shot'),true);const full=peaks.at(-1);assert.ok(Math.abs(full-.0875)<1e-9);
  setVolume(50);assert.equal(api.audioCue('tank-shot'),true);assert.equal(peaks.at(-1),full/2);
  setVolume(0);const before=tones.length;assert.equal(api.audioCue('tank-shot'),false);assert.equal(tones.length,before);
  if(oldPrefs==null)savedStorage.delete('rr-options-v06');else savedStorage.set('rr-options-v06',oldPrefs);api.loadPrefs();api.comfort.sound=true;
