@@ -3135,6 +3135,10 @@ function drawEnemyBotCue(c,t,cue){
 }
 // SR-SMOOTH: presentation-only history, never serialized or used by simulation.
 let renderHistory=null;
+let renderCameraFocus=null;
+function cameraNeedsSnap(previous,matchId,actorIndex,zoom,watchPending){
+ return !Number.isFinite(zoom)||!previous||previous.matchId!==matchId||previous.actorIndex!==actorIndex||watchPending;
+}
 function captureRenderHistory(){
  renderHistory={state,actors:state.tanks.map((t,i)=>({actor:t,x:t.x,y:t.y,a:t.a,onFoot:t.onFoot,vehicleId:t.vehicleId,lives:state.lives[i],shield:t.shield,vx:t.vx,vy:t.vy,trackLeft:t.trackLeft||0,trackRight:t.trackRight||0}))};
 }
@@ -3154,12 +3158,15 @@ function render(dt=STEP,alpha=1){const c=ctx;c.clearRect(0,0,W,H);c.save();if(sc
  localTank=watchTarget||(state.lives[me]>0?state.tanks[me]:(state.tanks.find((t,i)=>state.lives[i]>0)||state.tanks[me]||state.tanks[0]));
  const visualTank=localTank?visualActor(localTank,state.tanks.indexOf(localTank),alpha):localTank;
  const zoomTarget=cameraZoom(localTank);
+ const actorIndex=state.tanks.indexOf(localTank);
+ const snapCamera=cameraNeedsSnap(renderCameraFocus,state.matchId,actorIndex,camera.zoom,!!(watchTarget&&soloWatchFocusPending));
+ renderCameraFocus={matchId:state.matchId,actorIndex};
  if(!Number.isFinite(camera.zoom))camera.zoom=zoomTarget;
  const zoomFloor=mazeGrid?Math.max(W/(worldW+CAMERA_APRON*2),H/(worldH+CAMERA_APRON*2)):1;
  camera.zoom=Math.max(zoomFloor,camera.zoom+(zoomTarget-camera.zoom)*(1-Math.exp(-Math.min(.1,Math.max(0,dt))*5.2)));
  const zoom=camera.zoom,viewW=W/zoom,viewH=H/zoom;
  const apron=mazeGrid?CAMERA_APRON:0;const desiredX=clamp((visualTank?.x??W/2)-viewW/2,-apron,Math.max(-apron,worldW+apron-viewW)),desiredY=clamp((visualTank?.y??H/2)-viewH/2,-apron,Math.max(-apron,worldH+apron-viewH));
- if(watchTarget&&soloWatchFocusPending){
+ if(snapCamera){
   // Never show empty terrain while crossing the maze between living cameras.
   camera.x=desiredX;camera.y=desiredY;soloWatchFocusPending=false;
  }else{
