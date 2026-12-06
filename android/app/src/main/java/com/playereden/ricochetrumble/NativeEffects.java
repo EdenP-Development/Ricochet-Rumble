@@ -83,7 +83,7 @@ final class NativeEffects {
             }
             double envelope=Math.min(1,t/.009)*Math.pow(.004,Math.max(0,(t-.009)/(cue[3]-.009)));
             // A native mix calibration, not a claim of measured handset loudness.
-            pcm[at]+=wave*envelope*cue[4]*6*scale;
+            pcm[at]+=wave*envelope*cue[4]*7.5*scale;
         }
     }
     // UI thread only; allowlisted cues and finite gain, no arbitrary file access.
