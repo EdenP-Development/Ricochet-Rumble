@@ -43,4 +43,16 @@ assert.equal(ctx.cameraNeedsSnap(focus,1,1,.94,false),true);
 assert.equal(ctx.cameraNeedsSnap(focus,1,0,null,false),true);
 assert.equal(ctx.cameraNeedsSnap(focus,1,0,.94,true),true);
 assert.equal(ctx.cameraNeedsSnap(null,1,0,.94,false),true);
+// Exercise the actual cache with a recording canvas implementation.
+let created=0,blits=0,paints=0;
+const surface={scale(){},fillRect(){paints++},strokeRect(){},fillText(){}};
+ctx.document={createElement(tag){assert.equal(tag,'canvas');created++;return {getContext(){return surface}}}};
+ctx.target={drawImage(){blits++}};
+vm.runInContext('for(let repeat=0;repeat<10;repeat++){for(let h=0;h<11;h++)drawFloorTile(target,h*132,0,132,h,false);drawFloorTile(target,-132,0,132,0,true);}',ctx);
+assert.equal(created,12);assert.equal(blits,120);
+assert.equal(vm.runInContext('floorTileCache.size',ctx),12);
+assert.ok(paints>0);
+let fallback=0;ctx.direct={fillRect(){fallback++},strokeRect(){},fillText(){}};
+vm.runInContext('drawFloorTile(direct,0,0,132,0,false)',ctx);
+assert.ok(fallback>0);
 console.log('PASS: mirrored runtime, interpolation, 60/90/120/144 Hz cadence, angle wrap and discontinuities');
