@@ -43,6 +43,7 @@ assert.equal(ctx.cameraNeedsSnap(focus,1,1,.94,false),true);
 assert.equal(ctx.cameraNeedsSnap(focus,1,0,null,false),true);
 assert.equal(ctx.cameraNeedsSnap(focus,1,0,.94,true),true);
 assert.equal(ctx.cameraNeedsSnap(null,1,0,.94,false),true);
+assert.ok(source.includes('paintFloorTile(c,x,y,tile,hash,x<0||y<0||x>=worldW||y>=worldH)'),'Live floor path must remain direct after benchmark regression');
 // Exercise the actual cache with a recording canvas implementation.
 let created=0,blits=0,paints=0;
 const surface={scale(){},fillRect(){paints++},strokeRect(){},fillText(){}};
