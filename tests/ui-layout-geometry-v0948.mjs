@@ -153,8 +153,10 @@ try{
   if(await details.count()){await details.locator('summary').evaluate(el=>el.click());await scene('settings-expanded');}
   await clickAction('settings-back');
   await clickAction('help');await scene('help');
-  const helpMore=page.locator('.help-more');
-  if(await helpMore.count()){await helpMore.locator('summary').evaluate(el=>el.click());await scene('help-advanced');}
+  const helpMore=page.locator('.help-more').filter({has:page.getByText('MORE CONTROLS & TACTICS',{exact:true})});
+  if(await helpMore.count()){await helpMore.locator('summary').evaluate(el=>el.click());await scene('help-advanced');await helpMore.locator('summary').evaluate(el=>el.click());}
+  const licenses=page.locator('.help-more').filter({has:page.getByText('THIRD-PARTY LICENSES',{exact:true})});
+  if(await licenses.count()){await licenses.locator('summary').evaluate(el=>el.click());await scene('help-licenses');await licenses.locator('summary').evaluate(el=>el.click());}
   await clickAction('help-back');
   await clickAction('modes');await scene('modes');await clickAction('custom');await scene('custom');
   const preset=page.locator('details.custom-preset-fold');
