@@ -322,7 +322,7 @@ function doBackupAction(action){
 
 
 const CUSTOM_PRESETS_KEY='rr-custom-presets-v1';
-const DEFAULT_MUSIC_VOLUME=35;
+const DEFAULT_MUSIC_VOLUME=50;
 let musicVolume=DEFAULT_MUSIC_VOLUME,sfxVolume=100;
 let comfort={sound:true,music:true,shake:false,autoFire:false,leftHanded:false,pilotAssist:false,pilotRelease:false,releaseFire:true,alliedTraces:true},fixedAccumulator=0;
 let selectedRules={botCount:2,bulletCap:4,startLives:2,teamMode:'ffa',botSkill:'normal',mapSize:'small'};
