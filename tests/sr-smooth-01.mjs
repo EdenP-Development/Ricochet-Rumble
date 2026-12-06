@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const source=fs.readFileSync('web/game.js','utf8');
+assert.equal(source,fs.readFileSync('android/app/src/main/assets/game.js','utf8'));
+const start=source.indexOf('let renderHistory=null;');
+const end=source.indexOf('function render(dt=STEP,alpha=1)',start);
+assert.ok(start>=0&&end>start);
+const ctx=vm.createContext({Math,clamp:(v,a,b)=>Math.min(b,Math.max(a,v))});
+vm.runInContext('let state;'+source.slice(start,end)+`
+globalThis.setup=()=>{state={tanks:[{x:0,y:0,a:3.1,onFoot:true,vehicleId:null,shield:0}],lives:[3]};captureRenderHistory();return state;};
+globalThis.sample=a=>visualActor(state.tanks[0],0,a);
+globalThis.capture=captureRenderHistory;
+globalThis.reset=()=>{state={...state};};
+`,ctx);
+let s=ctx.setup(),t=s.tanks[0];t.x=6;t.y=3;t.a=-3.1;
+assert.equal(ctx.sample(.5).x,3);assert.equal(ctx.sample(.5).y,1.5);
+assert.ok(Math.abs(ctx.sample(.5).a-Math.PI)<.001);
+assert.equal(t.x,6);assert.equal(t.a,-3.1);
+assert.equal(ctx.sample(-1).x,0);assert.equal(ctx.sample(2).x,6);
+for(const hz of [60,90,120,144]){
+ s=ctx.setup();t=s.tanks[0];let accumulator=0,last=null,count=0;
+ for(let i=0;i<hz*2;i++){accumulator+=1/hz;while(accumulator>=1/60-1e-10){ctx.capture();t.x+=4;accumulator-=1/60;count++;}const x=ctx.sample(accumulator*60).x;if(count>2&&last!==null)assert.ok(Math.abs(x-last-240/hz)<1e-6,`cadence ${hz}: ${x-last}`);last=x;}
+}
+for(const change of [t=>t.onFoot=false,t=>t.vehicleId=2,t=>t.shield=1.8,t=>t.x=100]){
+ s=ctx.setup();t=s.tanks[0];t.x=4;change(t);assert.equal(ctx.sample(.5).x,t.x);
+}
+s=ctx.setup();s.tanks[0].x=4;s.lives[0]=2;assert.equal(ctx.sample(.5).x,4);
+s=ctx.setup();s.tanks[0].x=4;ctx.reset();assert.equal(ctx.sample(.5).x,4);
+console.log('PASS: mirrored runtime, interpolation, 60/90/120/144 Hz cadence, angle wrap and discontinuities');
