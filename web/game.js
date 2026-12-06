@@ -3134,16 +3134,30 @@ function drawEnemyBotCue(c,t,cue){
  }
  c.restore();
 }
-function render(dt=STEP){const c=ctx;c.clearRect(0,0,W,H);c.save();if(screenKick>0)c.translate(Math.sin(visualClock*130)*screenKick,Math.cos(visualClock*98)*screenKick*.5);// Widened tactical camera. The perimeter includes enough rendered exterior
+// SR-SMOOTH: presentation-only history, never serialized or used by simulation.
+let renderHistory=null;
+function captureRenderHistory(){
+ renderHistory={state,actors:state.tanks.map((t,i)=>({actor:t,x:t.x,y:t.y,a:t.a,onFoot:t.onFoot,vehicleId:t.vehicleId,lives:state.lives[i],shield:t.shield}))};
+}
+function visualActor(t,i,alpha){
+ const p=renderHistory?.state===state?renderHistory.actors[i]:null;
+ if(!p||p.actor!==t||p.onFoot!==t.onFoot||p.vehicleId!==t.vehicleId||
+    p.lives!==state.lives[i]||state.lives[i]<=0||t.shield>p.shield+.1||
+    Math.hypot(t.x-p.x,t.y-p.y)>16)return t;
+ const a=clamp(alpha,0,1),turn=Math.atan2(Math.sin(t.a-p.a),Math.cos(t.a-p.a));
+ return {...t,x:p.x+(t.x-p.x)*a,y:p.y+(t.y-p.y)*a,a:p.a+turn*a};
+}
+function render(dt=STEP,alpha=1){const c=ctx;c.clearRect(0,0,W,H);c.save();if(screenKick>0)c.translate(Math.sin(visualClock*130)*screenKick,Math.cos(visualClock*98)*screenKick*.5);// Widened tactical camera. The perimeter includes enough rendered exterior
  // floor tiles so wide Android screens do not reveal blank side gutters.
  const me=mode==='guest'&&!lanSpectating?1:0,watchTarget=mode==='solo'?soloWatchTarget():null,
  localTank=watchTarget||(state.lives[me]>0?state.tanks[me]:(state.tanks.find((t,i)=>state.lives[i]>0)||state.tanks[me]||state.tanks[0]));
+ const visualTank=localTank?visualActor(localTank,state.tanks.indexOf(localTank),alpha):localTank;
  const zoomTarget=cameraZoom(localTank);
  if(!Number.isFinite(camera.zoom))camera.zoom=zoomTarget;
  const zoomFloor=mazeGrid?Math.max(W/(worldW+CAMERA_APRON*2),H/(worldH+CAMERA_APRON*2)):1;
  camera.zoom=Math.max(zoomFloor,camera.zoom+(zoomTarget-camera.zoom)*(1-Math.exp(-Math.min(.1,Math.max(0,dt))*5.2)));
  const zoom=camera.zoom,viewW=W/zoom,viewH=H/zoom;
- const apron=mazeGrid?CAMERA_APRON:0;const desiredX=clamp((localTank?.x||W/2)-viewW/2,-apron,Math.max(-apron,worldW+apron-viewW)),desiredY=clamp((localTank?.y||H/2)-viewH/2,-apron,Math.max(-apron,worldH+apron-viewH));
+ const apron=mazeGrid?CAMERA_APRON:0;const desiredX=clamp((visualTank?.x??W/2)-viewW/2,-apron,Math.max(-apron,worldW+apron-viewW)),desiredY=clamp((visualTank?.y??H/2)-viewH/2,-apron,Math.max(-apron,worldH+apron-viewH));
  if(watchTarget&&soloWatchFocusPending){
   // Never show empty terrain while crossing the maze between living cameras.
   camera.x=desiredX;camera.y=desiredY;soloWatchFocusPending=false;
@@ -3247,7 +3261,7 @@ for(const bump of bumpers){const glow=2.8*Math.sin(visualClock*4);c.beginPath();
        c.strokeStyle='#aaf3da';c.lineWidth=1.5;c.beginPath();c.arc(v.x,v.y,36+Math.sin(visualClock*5)*2,0,Math.PI*2);c.stroke();
       }}
  }
- for(let i=0;i<state.tanks.length;i++){const t=state.tanks[i];if(state.lives[i]<=0)continue;
+ for(let i=0;i<state.tanks.length;i++){const t=visualActor(state.tanks[i],i,alpha);if(state.lives[i]<=0)continue;
  if(state.config?.teamMode!=='ffa'&&!t.onFoot){c.beginPath();c.arc(t.x,t.y,29,0,Math.PI*2);c.strokeStyle=teamOf(i)===0?'#60dfff':'#ffb06e';c.lineWidth=4;c.stroke()}
  if(t.onFoot)drawPilotLocator(c,t.x,t.y,state.config?.teamMode!=='ffa'?(teamOf(i)===0?'#60dfff':'#ffb06e'):combatColor(i));
  const paint=combatColor(i);
@@ -3379,12 +3393,12 @@ function loop(now){const dt=clamp((now-lastTime)/1000,0,.085);lastTime=now;
  if(mode==='guest'&&releaseShot){releaseShot.ttl-=dt;
   if(!releaseMode()||releaseShot.ttl<=0||releaseShot.matchId!==state.matchId)releaseShot=null;
  }
- if(mode==='solo'||mode==='duel'||mode==='host'){if(!paused&&state.winner<0){fixedAccumulator=Math.min(.12,fixedAccumulator+dt);let ticks=0;while(fixedAccumulator>=STEP&&ticks++<5){step(STEP);fixedAccumulator-=STEP}}else fixedAccumulator=0;}
+ if(mode==='solo'||mode==='duel'||mode==='host'){if(!paused&&state.winner<0){fixedAccumulator=Math.min(.12,fixedAccumulator+dt);let ticks=0;while(fixedAccumulator>=STEP&&ticks++<5){captureRenderHistory();step(STEP);fixedAccumulator-=STEP}}else{fixedAccumulator=0;renderHistory=null;}}else renderHistory=null;
  updateVisuals(dt);hudTimer+=dt;if(hudTimer>.15){hudTimer=0;refreshHUD();}
  if(mode==='host'&&connected&&!(lanLobby&&lanLobby.active)){snapshotTimer+=dt;if(snapshotTimer>.09){snapshotTimer=0;nativePacket({type:'state',state:serializeState()})}}
  if(mode==='guest'&&connected&&!lanSpectating&&!(lanLobby&&lanLobby.active)){sendTimer+=dt;if(sendTimer>.05){sendTimer=0;nativePacket({type:'input',matchId:state.matchId,revision:lanLobby?.revision,
    input:menu.classList.contains('hidden')&&!document.hidden?makeControl(true):{moveX:0,moveY:0,fire:false}})}}
- render(dt);drawLobbyPreview(dt);updateMusic();requestAnimationFrame(loop)}
+ render(dt,renderHistory?fixedAccumulator/STEP:1);drawLobbyPreview(dt);updateMusic();requestAnimationFrame(loop)}
 function bridgeReady(){return !!window.AndroidBridge}
 
 /* Nearby LAN lobby v1 — host owns all match rules; guest explicitly readies.
