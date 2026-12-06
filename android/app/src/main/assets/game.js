@@ -3152,6 +3152,36 @@ function visualActor(t,i,alpha){
  return {...t,x:p.x+(t.x-p.x)*a,y:p.y+(t.y-p.y)*a,a:p.a+turn*a,
   vx:blend(p.vx,t.vx),vy:blend(p.vy,t.vy),trackLeft:blend(p.trackLeft,t.trackLeft||0),trackRight:blend(p.trackRight,t.trackRight||0)};
 }
+// SR-PERF: finite palette cache, not a world-sized backing canvas.
+const floorTileCache=new Map();
+function paintFloorTile(c,x,y,tile,hash,exterior){
+   if(exterior){c.fillStyle='#10242e';c.fillRect(x+1,y+1,tile-2,tile-2);c.strokeStyle='#25414b';c.lineWidth=1;c.strokeRect(x+2,y+2,tile-4,tile-4);return;}
+   c.fillStyle=hash%3===0?'#132632':hash%3===1?'#142733':'#162a36';c.fillRect(x+1,y+1,tile-2,tile-2);
+   c.strokeStyle='#29424e';c.lineWidth=1;c.strokeRect(x+2,y+2,tile-4,tile-4);
+   // Four corner rivets, without creating two new arrays per tile/frame.
+   c.fillStyle='#29424e';const edge=tile-16;
+   c.fillRect(x+12,y+12,3,3);c.fillRect(x+12,y+edge,3,3);
+   c.fillRect(x+edge,y+12,3,3);c.fillRect(x+edge,y+edge,3,3);
+   if(hash===0||hash===6){c.fillStyle='#264654';c.fillRect(x+15,y+16,36,4);c.fillRect(x+15,y+22,20,2)}
+   if(hash===4){c.fillStyle='#33454b';c.fillRect(x+tile-32,y+tile-24,20,8);c.fillStyle='#91773d';c.fillRect(x+tile-32,y+tile-26,8,2)}
+   if(hash===8){c.fillStyle='#314c54';c.font='800 13px system-ui';c.textAlign='left';c.fillText('FG',x+17,y+tile-18)}
+   if(hash===2){c.fillStyle='#564f3b';for(let stripe=0;stripe<4;stripe++)c.fillRect(x+65+stripe*12,y+tile-22,7,3)}
+   if(hash===10){c.strokeStyle='#345261';c.lineWidth=2;c.strokeRect(x+tile-40,y+tile-40,24,24)}
+}
+function drawFloorTile(c,x,y,tile,hash,exterior){
+ // Keep direct drawing as a fallback on unsupported canvas implementations.
+ const key=exterior?'exterior':String(hash);
+ let texture=floorTileCache.get(key);
+ if(!texture&&floorTileCache.size<12){
+  try{
+   const image=document.createElement('canvas');image.width=tile*2;image.height=tile*2;
+   const surface=image.getContext('2d');
+   if(surface){surface.scale(2,2);paintFloorTile(surface,0,0,tile,hash,exterior);floorTileCache.set(key,image);texture=image;}
+  }catch(_){}
+ }
+ if(texture&&typeof c.drawImage==='function')c.drawImage(texture,x,y,tile,tile);
+ else paintFloorTile(c,x,y,tile,hash,exterior);
+}
 function render(dt=STEP,alpha=1){const c=ctx;c.clearRect(0,0,W,H);c.save();if(screenKick>0)c.translate(Math.sin(visualClock*130)*screenKick,Math.cos(visualClock*98)*screenKick*.5);// Widened tactical camera. The perimeter includes enough rendered exterior
  // floor tiles so wide Android screens do not reveal blank side gutters.
  const me=mode==='guest'&&!lanSpectating?1:0,watchTarget=mode==='solo'?soloWatchTarget():null,
@@ -3186,18 +3216,7 @@ function render(dt=STEP,alpha=1){const c=ctx;c.clearRect(0,0,W,H);c.save();if(sc
  const xmin=Math.max(-apronCells,Math.floor(left/tile)),xmax=Math.min(Math.ceil(worldW/tile)+apronCells,Math.ceil(right/tile)),ymin=Math.max(-apronCells,Math.floor(top/tile)),ymax=Math.min(Math.ceil(worldH/tile)+apronCells,Math.ceil(bottom/tile));
  for(let gy=ymin;gy<ymax;gy++)for(let gx=xmin;gx<xmax;gx++){
    const x=gx*tile,y=gy*tile,hash=(gx*19+gy*37+currentSeed%23)%11;
-   if(x<0||y<0||x>=worldW||y>=worldH){c.fillStyle='#10242e';c.fillRect(x+1,y+1,tile-2,tile-2);c.strokeStyle='#25414b';c.lineWidth=1;c.strokeRect(x+2,y+2,tile-4,tile-4);continue;}
-   c.fillStyle=hash%3===0?'#132632':hash%3===1?'#142733':'#162a36';c.fillRect(x+1,y+1,tile-2,tile-2);
-   c.strokeStyle='#29424e';c.lineWidth=1;c.strokeRect(x+2,y+2,tile-4,tile-4);
-   // Four corner rivets, without creating two new arrays per tile/frame.
-   c.fillStyle='#29424e';const edge=tile-16;
-   c.fillRect(x+12,y+12,3,3);c.fillRect(x+12,y+edge,3,3);
-   c.fillRect(x+edge,y+12,3,3);c.fillRect(x+edge,y+edge,3,3);
-   if(hash===0||hash===6){c.fillStyle='#264654';c.fillRect(x+15,y+16,36,4);c.fillRect(x+15,y+22,20,2)}
-   if(hash===4){c.fillStyle='#33454b';c.fillRect(x+tile-32,y+tile-24,20,8);c.fillStyle='#91773d';c.fillRect(x+tile-32,y+tile-26,8,2)}
-   if(hash===8){c.fillStyle='#314c54';c.font='800 13px system-ui';c.textAlign='left';c.fillText('FG',x+17,y+tile-18)}
-   if(hash===2){c.fillStyle='#564f3b';for(let stripe=0;stripe<4;stripe++)c.fillRect(x+65+stripe*12,y+tile-22,7,3)}
-   if(hash===10){c.strokeStyle='#345261';c.lineWidth=2;c.strokeRect(x+tile-40,y+tile-40,24,24)}
+   drawFloorTile(c,x,y,tile,hash,x<0||y<0||x>=worldW||y>=worldH);
  }
  // Forward Bay markings sit UNDER solid walls, leaving collision and
  // ricochet gameplay untouched. These are not capture flags or safe zones.
