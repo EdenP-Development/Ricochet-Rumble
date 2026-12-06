@@ -46,6 +46,7 @@ public final class MainActivity extends Activity {
     private static final int MAX_PACKET = 32768;
     private WebView web;
     private StartupBrandingOverlay startupBranding;
+    private NativeEffects effects;
     private final MusicReadiness musicReadiness = new MusicReadiness();
     private NsdManager nsd;
     private NsdManager.RegistrationListener registration;
@@ -66,12 +67,16 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         enterImmersiveMode();
         nsd = (NsdManager) getSystemService(Context.NSD_SERVICE);
+        effects = new NativeEffects(this);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(7, 20, 28));
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.getSettings().setJavaScriptEnabled(true);
+        // Only bundled offline content; readiness still gates automatic playback.
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setBlockNetworkLoads(true);
         web.getSettings().setAllowFileAccess(true);
@@ -115,6 +120,7 @@ public final class MainActivity extends Activity {
     // calling Activity.onPause(). Freeze local play before the player loses sight
     // of the arena; never auto-resume when focus is restored.
     private void pauseGameForLifecycle() {
+        if (effects != null) effects.pause();
         if (web != null) {
             web.evaluateJavascript("window.SRMusic && window.SRMusic.suspend(); window.RR && window.RR.appPause && window.RR.appPause()", null);
         }
@@ -413,6 +419,10 @@ public final class MainActivity extends Activity {
     }
     private final class GameBridge {
         @JavascriptInterface public boolean musicReady() { return musicReadiness.isReady(); }
+        @JavascriptInterface public void playEffect(String cue, double volume) {
+            if (!musicReadiness.isReady() || cue == null || cue.length() > 32 || !Double.isFinite(volume)) return;
+            runOnUiThread(() -> { if (musicReadiness.isReady() && effects != null) effects.play(cue, volume); });
+        }
         @JavascriptInterface public void shareBackup(String text) {
             runOnUiThread(() -> shareOfflineBackup(text));
         }
@@ -451,7 +461,7 @@ public final class MainActivity extends Activity {
         if (wasConnected && !wasHosting) signalType("disconnected");
         super.onStop();
     }
-    @Override protected void onDestroy() { musicReadiness.dispose(); if (startupBranding != null) startupBranding.skip(); closeNetwork(); if (web != null) { web.removeJavascriptInterface("AndroidBridge"); web.destroy(); web = null; } super.onDestroy(); }
+    @Override protected void onDestroy() { musicReadiness.dispose(); if (effects != null) { effects.release(); effects = null; } if (startupBranding != null) startupBranding.skip(); closeNetwork(); if (web != null) { web.removeJavascriptInterface("AndroidBridge"); web.destroy(); web = null; } super.onDestroy(); }
     @Override public void onBackPressed() {
         if (startupBranding != null && startupBranding.isVisible()) { startupBranding.skip(); return; }
         if (web != null) web.evaluateJavascript("window.RR && window.RR.openMenu && window.RR.openMenu()", null);
