@@ -1,14 +1,14 @@
-name: SR Beta 1 music-enabled Android QA
+name: SR Beta 1 consolidated polish Android QA
 on:
   push:
-    branches: [feature/beta1-tactical-soundtrack]
+    branches: [integration/sr-beta1-polish-audio]
     paths: ['.github/workflows/sr-music-android-qa.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   package:
-    if: github.ref == 'refs/heads/feature/beta1-tactical-soundtrack'
+    if: github.ref == 'refs/heads/integration/sr-beta1-polish-audio'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -54,7 +54,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git diff --exit-code 0756d58747491c4311740db4461c68c0d2fc1c05 HEAD -- web/game.js web/index.html web/style.css android/app/build.gradle hybrid-ui
+          git diff --exit-code 3ba0a3bb942e7353b36002df50de47944bf836e3 HEAD -- web/game.js web/index.html web/style.css android/app/build.gradle hybrid-ui
+          node tests/sr-smooth-01.mjs
+          node tests/smoke.mjs
+          node tests/save-backup.mjs
+          node tests/lan-room-state-d3-a0.mjs
           node tools/build-music-bundle.mjs --check
           node tests/music-assets.mjs
           node tools/verify-music-assets.mjs
@@ -68,14 +72,14 @@ jobs:
           s=p.read_text()
           a="if (spudacusStartupQA == 'true') applicationIdSuffix '.spudacusqa'"
           assert s.count(a)==1
-          p.write_text(s.replace(a,a.replace('.spudacusqa','.beta1musicqa')))
+          p.write_text(s.replace(a,a.replace('.spudacusqa','.beta1polishqa')))
           PY
           (cd android && gradle --no-daemon :app:assembleDebug -PsrSpudacusStartupQA=true)
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           bt="$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p owner-qa
           "$bt/aapt" dump badging "$apk" > owner-qa/identity.txt
-          grep -F "name='com.playereden.ricochetrumble.beta1musicqa'" owner-qa/identity.txt
+          grep -F "name='com.playereden.ricochetrumble.beta1polishqa'" owner-qa/identity.txt
           "$bt/apksigner" verify --print-certs "$apk" > owner-qa/signature.txt
           for name in game.js index.html style.css menu-pages.js music-runtime.js hybrid-menu-pixi.bundle.js; do
             cmp "web/$name" <(unzip -p "$apk" "assets/$name")
@@ -84,12 +88,12 @@ jobs:
             cmp "$track" <(unzip -p "$apk" "assets/assets/music/$(basename "$track")")
           done
           test "$(unzip -Z1 "$apk" | grep -cE '^assets/assets/music/[^/]+[.]ogg$')" -eq 7
-          cp "$apk" owner-qa/Sector-Rebound-Beta1-Music-QA.apk
-          printf 'Gameplay source: 0756d58747491c4311740db4461c68c0d2fc1c05\nWorkflow source: %s\nDisposable debug QA; not upgrade-safe or release signed. Do not uninstall existing games.\n' "$GITHUB_SHA" > owner-qa/README.txt
-          (cd owner-qa && sha256sum Sector-Rebound-Beta1-Music-QA.apk > SHA256SUMS.txt)
+          cp "$apk" owner-qa/Sector-Rebound-Beta1-Polish-QA.apk
+          printf 'Gameplay source: 3ba0a3bb942e7353b36002df50de47944bf836e3\nWorkflow source: %s\nDisposable debug QA; not upgrade-safe or release signed. Do not uninstall existing games.\n' "$GITHUB_SHA" > owner-qa/README.txt
+          (cd owner-qa && sha256sum Sector-Rebound-Beta1-Polish-QA.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: sector-rebound-beta1-music-qa
+          name: sector-rebound-beta1-polish-qa
           path: owner-qa/
           if-no-files-found: error
           retention-days: 14
