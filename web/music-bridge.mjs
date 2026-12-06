@@ -17,7 +17,7 @@ export function createMusicBridge(entries, policyFactory, playerFactory) {
  return {
   sync(s) {
    if(disposed)return;
-   const event={type:'sync',context:resolveMusicContext(s),paused:!!s.paused,foreground:!!s.foreground,volume:s.enabled?(Number.isFinite(s.volume)?Math.max(0,Math.min(1,s.volume)):1):0};
+   const event={type:'sync',context:resolveMusicContext(s),paused:resolveMusicContext(s)!=='result'&&!!s.paused,foreground:!!s.foreground,volume:s.enabled?(Number.isFinite(s.volume)?Math.max(0,Math.min(1,s.volume)):1):0};
    const key=JSON.stringify(event);
    if(key===prior)return;
    prior=key;player.dispatch(event);

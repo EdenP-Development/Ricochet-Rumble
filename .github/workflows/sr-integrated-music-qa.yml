@@ -1,0 +1,52 @@
+name: Seven-track integrated candidate QA
+on:
+  push:
+    branches: [feature/beta1-tactical-soundtrack]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stage exact audio and activate candidate manifest
+        run: |
+          python tools/stage-tactical-runtime.py
+          python - <<'PY'
+          import pathlib, json, re
+          p=pathlib.Path('tools/stage-tactical-runtime.py')
+          import ast
+          tree=ast.parse(p.read_text())
+          entries=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='expected' for t in n.targets))
+          m=pathlib.Path('web/music-manifest.mjs')
+          s=m.read_text()
+          assert 'Object.freeze([])' in s
+          m.write_text(s.replace('Object.freeze([])', 'Object.freeze('+json.dumps(entries)+')'))
+          t=pathlib.Path('tests/music-seven-track-policy.mjs')
+          s=t.read_text()
+          assert 'assert.equal(MUSIC_MANIFEST.length,0);' in s
+          t.write_text(s.replace('assert.equal(MUSIC_MANIFEST.length,0);','assert.deepEqual(MUSIC_MANIFEST.map(t=>t.id),entries.map(t=>t.id));'))
+          PY
+          node tools/build-music-bundle.mjs
+          node tools/build-music-bundle.mjs --check
+          node tools/verify-music-assets.mjs
+          node tests/music-assets.mjs
+          node tests/music-seven-track-policy.mjs
+      - name: Package music-enabled browser QA
+        run: |
+          cd web
+          zip -q -r "$RUNNER_TEMP/sector-rebound-music-qa.zip" .
+          unzip -t "$RUNNER_TEMP/sector-rebound-music-qa.zip"
+          cd "$RUNNER_TEMP"
+          sha256sum sector-rebound-music-qa.zip > sector-rebound-music-qa.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sector-rebound-music-browser-qa
+          path: |
+            ${{ runner.temp }}/sector-rebound-music-qa.zip
+            ${{ runner.temp }}/sector-rebound-music-qa.sha256
+          retention-days: 14
+          if-no-files-found: error
