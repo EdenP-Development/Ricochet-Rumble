@@ -188,7 +188,8 @@ function mountPagedModes(screen,items=SOLO_MODE_TILES){
    const label=document.createElement('strong');label.textContent=item.label;b.append(svg,label);grid.append(b);
   }
   prev.disabled=!s.canPrevious;next.disabled=!s.canNext;dots.replaceChildren();
-  for(let p=0;p<s.count;p++){const b=document.createElement('button');b.type='button';b.dataset.page=String(p);b.setAttribute('aria-label','Page '+(p+1)+' of '+s.count);if(p===s.page)b.setAttribute('aria-current','page');dots.append(b);}
+  dots.hidden=s.count<=1;prev.hidden=s.count<=1;next.hidden=s.count<=1;
+  for(let p=0;s.count>1&&p<s.count;p++){const b=document.createElement('button');b.type='button';b.dataset.page=String(p);b.setAttribute('aria-label','Page '+(p+1)+' of '+s.count);if(p===s.page)b.setAttribute('aria-current','page');dots.append(b);}
   screen.querySelector('.mode-selected-title').textContent=active?.title||'NO MODES';
   screen.querySelector('.mode-selected-detail').textContent=active?.detail||'';
   deploy.disabled=!active;
