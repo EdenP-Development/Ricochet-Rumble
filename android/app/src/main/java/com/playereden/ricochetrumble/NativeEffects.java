@@ -61,11 +61,15 @@ final class NativeEffects {
         addTone(pcm,cue,0,1);
         if(index==10){addTone(pcm,new double[]{1,490,680,.17,cue[4]},.14,.67);addTone(pcm,new double[]{1,620,940,.20,cue[4]},.27,.55);}
         if(index==11)addTone(pcm,new double[]{1,170,60,.21,cue[4]},.13,.65);
+        // Preserve waveform shape and reserve headroom for concurrent effects.
+        double peak=0;
+        for(double v:pcm)peak=Math.max(peak,Math.abs(v));
+        double headroom=peak>.65?.65/peak:1;
         try(DataOutputStream out=new DataOutputStream(new FileOutputStream(file))){
             out.writeBytes("RIFF");le32(out,36+count*2);out.writeBytes("WAVEfmt ");le32(out,16);
             le16(out,1);le16(out,1);le32(out,RATE);le32(out,RATE*2);le16(out,2);le16(out,16);
             out.writeBytes("data");le32(out,count*2);
-            for(double v:pcm)le16(out,(int)Math.round(Math.max(-1,Math.min(1,v))*32767));
+            for(double v:pcm)le16(out,(int)Math.round(Math.max(-1,Math.min(1,v*headroom))*32767));
         }
     }
     private static void addTone(double[] pcm,double[] cue,double delay,double scale){
@@ -83,7 +87,7 @@ final class NativeEffects {
             }
             double envelope=Math.min(1,t/.009)*Math.pow(.004,Math.max(0,(t-.009)/(cue[3]-.009)));
             // A native mix calibration, not a claim of measured handset loudness.
-            pcm[at]+=wave*envelope*cue[4]*7.5*scale;
+            pcm[at]+=wave*envelope*cue[4]*15*scale;
         }
     }
     // UI thread only; allowlisted cues and finite gain, no arbitrary file access.
