@@ -28,7 +28,7 @@ vm.runInNewContext(fs.readFileSync(new URL('../web/forward-bays.js',import.meta.
 vm.runInNewContext(fs.readFileSync(new URL('../web/lan-series.js',import.meta.url),'utf8'),env,{filename:'lan-series.js'});
 vm.runInNewContext(fs.readFileSync(new URL('../web/dossier.js',import.meta.url),'utf8'),env,{filename:'dossier.js'});
 let script=fs.readFileSync(new URL('../web/game.js',import.meta.url),'utf8');
-script=script.replace(/\}\)\(\);\s*$/,'window.__test={get state(){return state},get selectedPlaylistIds(){return selectedPlaylistIds.slice()},finalizeRound,durationLabel,setPlaylistModes,nextPlaylistMode,normalizePlaylistModes,loadPrefs,savePrefs,soloOptionsFor,get customDraft(){return {...customDraft}},normalizeCustomDraft,customOptionsFor,setCustomDraft,loadCustomDraft,cleanPresetName,normalizeCustomPresets,loadCustomPresets,saveNamedCustomPreset,loadNamedCustomPreset,deleteNamedCustomPreset,resetCustomDraft,get customPresets(){return customPresets.map(p=>({name:p.name,rules:{...p.rules}}))},freshSectorSeed,resetAll,newMatch,get world(){return [worldW,worldH]},get walls(){return wallSet},get maze(){return mazeGrid},get camera(){return camera},registerHit,finishScoredMatch,creditScoredPilotKO,tryCqcRespawn,projectileHitRadius,beginFireAim,updateFireAim,clearFireAim,get fireAim(){return {...fireAim}},get touch(){return touch},tryInteract,nearestEmptyVehicle,resetAll,step,makeControl,setArena,spawnPickup,collectPickup,serializeState,shoot,activeBulletCap,fireInterval,audioCue,AUDIO_CUES,collectPickup,spawnPickup,teamOf,botInput,chooseBotObjective,coachTip,updateQuietMatchPrompt,armMusic,updateMusic,drawLobbyPreview,hasLineOfSight,blocked,parkedVehicleAt,tankMove,spawnVehicles,initialState,ejectPilot,combatColor,opposingCount,friendlyFireEnabled,projectileCanHit,botFriendlyLaneClear,traceProjectile,alliedAimActive,alliedAimIntentIndices,visibleAlliedAimIndices,validRemoteSnapshot,get botBrains(){return botBrains},setModeForTest(v){mode=v},sanitizeLanOptions,lanLobbyHTML,startLanLobby,changeLanRule,launchLanMatch,get lanLobby(){return lanLobby},closestAvailableVehicle,refreshHUD,resizeArenaCanvas,cameraZoom,unitTargetZoom,render,drawTopTank,drawTopMech,drawTopPilot,drawPilotLocator,resolveUnitMaterials,FIELDGRID_UNIT_SKINS,resolveUnitMaterials,get equippedPaint(){return equippedPaint},get dossierStore(){return dossierStore},setDossierStoreForTest(next){dossierStore=next},paintProgress,equipPaint,loadPaint,normalizePaint,comfort,releaseControls,get damagePulse(){return damagePulse},resetSeededMatch(seed,mapSize="standard",botSkill="normal"){mode="solo";state=initialState(0,{...state.config,mapSize,botSkill,botCount:2,startLives:2,teamMode:"ffa"},seed);paused=false;fireCooldown.fill(0);return state;}};})();');
+script=script.replace(/\}\)\(\);\s*$/,'window.__test={get state(){return state},get selectedPlaylistIds(){return selectedPlaylistIds.slice()},finalizeRound,durationLabel,setPlaylistModes,nextPlaylistMode,normalizePlaylistModes,loadPrefs,savePrefs,soloOptionsFor,get customDraft(){return {...customDraft}},normalizeCustomDraft,customOptionsFor,setCustomDraft,loadCustomDraft,cleanPresetName,normalizeCustomPresets,loadCustomPresets,saveNamedCustomPreset,loadNamedCustomPreset,deleteNamedCustomPreset,resetCustomDraft,get customPresets(){return customPresets.map(p=>({name:p.name,rules:{...p.rules}}))},freshSectorSeed,resetAll,newMatch,get world(){return [worldW,worldH]},get walls(){return wallSet},get maze(){return mazeGrid},get camera(){return camera},registerHit,finishScoredMatch,creditScoredPilotKO,tryCqcRespawn,projectileHitRadius,beginFireAim,updateFireAim,clearFireAim,get fireAim(){return {...fireAim}},get touch(){return touch},tryInteract,nearestEmptyVehicle,resetAll,step,makeControl,setArena,spawnPickup,collectPickup,serializeState,shoot,activeBulletCap,fireInterval,audioCue,AUDIO_CUES,sfxDistanceGain,collectPickup,spawnPickup,teamOf,botInput,chooseBotObjective,coachTip,updateQuietMatchPrompt,armMusic,updateMusic,drawLobbyPreview,hasLineOfSight,blocked,parkedVehicleAt,tankMove,spawnVehicles,initialState,ejectPilot,combatColor,opposingCount,friendlyFireEnabled,projectileCanHit,botFriendlyLaneClear,traceProjectile,alliedAimActive,alliedAimIntentIndices,visibleAlliedAimIndices,validRemoteSnapshot,get botBrains(){return botBrains},setModeForTest(v){mode=v},sanitizeLanOptions,lanLobbyHTML,startLanLobby,changeLanRule,launchLanMatch,get lanLobby(){return lanLobby},closestAvailableVehicle,refreshHUD,resizeArenaCanvas,cameraZoom,unitTargetZoom,render,drawTopTank,drawTopMech,drawTopPilot,drawPilotLocator,resolveUnitMaterials,FIELDGRID_UNIT_SKINS,resolveUnitMaterials,get equippedPaint(){return equippedPaint},get dossierStore(){return dossierStore},setDossierStoreForTest(next){dossierStore=next},paintProgress,equipPaint,loadPaint,normalizePaint,comfort,releaseControls,get damagePulse(){return damagePulse},resetSeededMatch(seed,mapSize="standard",botSkill="normal"){mode="solo";state=initialState(0,{...state.config,mapSize,botSkill,botCount:2,startLives:2,teamMode:"ffa"},seed);paused=false;fireCooldown.fill(0);return state;}};})();');
 vm.runInNewContext(script,env,{filename:'game.js'});
 assert.ok(frame,'animation callback scheduled');
 function click(action){for(const f of handlers['menu:click'])f({target:{closest(){return {dataset:{action}}},dataset:{action}}})}
@@ -897,15 +897,30 @@ console.log('PASS v0.9.14 end-of-life powerup state audit.');
  const setVolume=(v)=>{const p=JSON.parse(oldPrefs||'{"settings":{},"comfort":{}}');p.comfort.sound=true;p.sfxVolume=v;savedStorage.set('rr-options-v06',JSON.stringify(p));api.loadPrefs();};
  setVolume(100);
  const priorBridge=win.AndroidBridge,nativeCalls=[];
+ assert.equal(api.sfxDistanceGain('ricochet',0),1);
+ assert.equal(api.sfxDistanceGain('ricochet',66),1);
+ assert.equal(api.sfxDistanceGain('ricochet',462),0);
+ assert.equal(api.sfxDistanceGain('tank-shot',1188),0);
+ assert.ok(api.sfxDistanceGain('tank-shot',396)>api.sfxDistanceGain('ricochet',396));
+ assert.equal(api.sfxDistanceGain('ui-select',99999),1);
+ for(const kind of ['tank-shot','mech-shot','pilot-shot','ricochet','bumper','pickup']){let last=1;for(let d=0;d<=2500;d+=11){const gain=api.sfxDistanceGain(kind,d);assert.ok(gain>=0&&gain<=last);last=gain;}}
+
  win.AndroidBridge={musicReady:()=>true,playEffect:(...args)=>nativeCalls.push(args)};
  const priorTones=tones.length;
  assert.equal(api.audioCue('tank-shot'),true);
  assert.deepEqual(nativeCalls,[['tank-shot',1]]);
+ const listener=api.state.tanks[0];
+ api.setModeForTest('solo');
+ assert.equal(api.audioCue('tank-shot',listener.x+1188,listener.y),false);
+ assert.equal(nativeCalls.length,1,'out of range cue allocates no native voice');
+ assert.equal(api.audioCue('tank-shot',listener.x+396,listener.y),true);
+ assert.ok(Math.abs(nativeCalls[1][1]-api.sfxDistanceGain('tank-shot',396))<1e-9);
+ nativeCalls.pop();
  assert.equal(tones.length,priorTones,'native path must not also synthesize WebAudio');
  setVolume(0);assert.equal(api.audioCue('tank-shot'),false);assert.equal(nativeCalls.length,1);
  setVolume(100);win.AndroidBridge.musicReady=()=>false;assert.equal(api.audioCue('tank-shot'),false);
  if(priorBridge===undefined)delete win.AndroidBridge;else win.AndroidBridge=priorBridge;
- setVolume(100);assert.equal(api.audioCue('tank-shot'),true);const full=peaks.at(-1);assert.ok(Math.abs(full-.0875)<1e-9);
+ setVolume(100);assert.equal(api.audioCue('tank-shot'),true);const full=peaks.at(-1);assert.ok(Math.abs(full-.109375)<1e-9);
  setVolume(50);assert.equal(api.audioCue('tank-shot'),true);assert.equal(peaks.at(-1),full/2);
  setVolume(0);const before=tones.length;assert.equal(api.audioCue('tank-shot'),false);assert.equal(tones.length,before);
  if(oldPrefs==null)savedStorage.delete('rr-options-v06');else savedStorage.set('rr-options-v06',oldPrefs);api.loadPrefs();api.comfort.sound=true;
