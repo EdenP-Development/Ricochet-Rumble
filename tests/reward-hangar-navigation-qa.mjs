@@ -38,7 +38,7 @@ const injected=original.replace(suffix,[
 ].join('\n'));
 const allowed=new Set(['index.html','style.css','game.js','save-backup.js','dossier.js','scored-match.js',
  'forward-bays.js','lan-series.js','lan-room.js','music-runtime.js','menu-pages.js','ctf-rules.js','ctf-ai.js',
- 'assets/m12/hangar-warm-empty-v1.svg']);
+ 'assets/m12/hangar-warm-empty-v1.svg','assets/m12/insignia-field-study-v1.svg','assets/m12/insignia-vector-study-v1.svg','assets/m12/insignia-ace-study-v1.svg','assets/m12/insignia-command-study-v1.svg']);
 const server=http.createServer((req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname).replace(/^\/+/,'')||'index.html';
  if(name==='favicon.ico'){res.writeHead(204);res.end();return;}
