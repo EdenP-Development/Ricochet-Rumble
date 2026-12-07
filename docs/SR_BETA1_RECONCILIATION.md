@@ -1,0 +1,3 @@
+# Beta 1 reconciliation and signing gates
+
+2026-12-07: exact release tree reconciled with main faf6dd9 via two-parent commit 9ea84f7; full recursive tree comparison showed only five main-side docs changed since common ancestor. Preserved both handoff histories and current soundtrack rights register. PR #193 mergeable, no force push, no gameplay change. Unsigned staging 47695843929 passed before reconciliation; rerun exact candidate staging before promotion. Final private signing remains intentionally blocked on public repository; use explicitly approved restricted signing environment and independent recovery confirmation, do not disable guard. No secrets accessed or visibility changed. No publishing, migration or Codex.
