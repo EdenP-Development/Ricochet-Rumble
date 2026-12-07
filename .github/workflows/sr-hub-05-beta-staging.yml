@@ -1,7 +1,7 @@
 name: SR-HUB-05 unsigned beta staging
 on:
   push:
-    branches: [release/sr-beta1-reconcile]
+    branches: [main, release/sr-beta1-reconcile]
     paths: ['.github/workflows/sr-hub-05-beta-staging.yml', 'docs/SR_BETA1_RECONCILIATION.md']
   workflow_dispatch:
 permissions:
