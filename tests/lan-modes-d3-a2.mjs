@@ -59,7 +59,7 @@ try{
  CHECK(s.players===2&&s.humans===2&&s.AI[0]===true,'FFA 1v1 has one human and genuine AI in seat 1');
  CHECK(JSON.stringify(s.teamIds)==='[0,1]'&&s.cfg.teamMode==='ffa','FFA unique teams, not an allied coop bot');
  CHECK(!s.paused&&!s.connected,'host battle running while not connected');
- CHECK(s.score1==='1'&&s.label1==='ENEMIES LEFT','FFA HUD counts opponent AI instead of fake guest lives');
+ CHECK(s.score1==='1'&&s.label1==='ENEMY LEFT','FFA HUD counts opponent AI instead of fake guest lives');
  let done=await finishByHuman([1]);
  CHECK(done.winner===0&&done.remaining===0,'real FFA pilot death ends with human victory');
  CHECK((await page.locator('#aa-title').textContent()).includes('SECTOR CLEARED'),'FFA after-action human victory');

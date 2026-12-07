@@ -1,0 +1,38 @@
+name: SR-B1-P01 HUD refinement
+on:
+  push:
+    branches: [polish/sr-b1-p00-playtest-2026-11-30]
+    paths: ['.github/workflows/sr-b1-p01-hud.yml']
+permissions:
+  contents: read
+jobs:
+  hud:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: |
+          set -euo pipefail
+          for name in game.js index.html style.css; do cmp "web/$name" "android/app/src/main/assets/$name"; done
+          node --check web/game.js
+          node tests/smoke.mjs
+          node tests/scored-match-kernel.mjs
+          node tests/save-backup.mjs
+          node tests/dossier.mjs
+          npm install --no-save --ignore-scripts --no-audit playwright-core@1.56.1
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node tests/sr-b1-p01-event-hud.mjs
+          node tests/sr-b1-p01-ctf-event.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SR-B1-P01-HUD-evidence
+          path: |
+            qa-results/
+            qa-screens/
+          if-no-files-found: warn

@@ -328,9 +328,9 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 
 /* v0.9.10b — restrained FIELDGRID optical polish.
    Soften the overlay's weight while preserving generous input hit targets. */
-.game-hud .hud-menu{background:#102837bc;border-color:#79a8b572;box-shadow:0 2px 7px #03121d69}
-.game-hud .scorestrip>span{background:#0b2131a5;border-color:#6688947a;box-shadow:0 2px 7px #020c145a}
-.game-hud .scorestrip .middle{background:#122936af;border-color:#7197a17a}
+.game-hud .hud-menu{background:linear-gradient(180deg,#294653e0,#102837e0);border-color:#79a8b590;box-shadow:inset 0 1px 0 #b2d4df19,0 2px 7px #03121d69}
+.game-hud .scorestrip>span{background:#0b2131dc;border-color:#668894a0;box-shadow:0 2px 7px #020c147a}
+.game-hud .scorestrip .middle{background:#122936e6;border-color:#7197a1a0}
 .battlefield .joystick{background:#0d293a65;border-color:#7cc5d48c;box-shadow:0 0 0 4px #102f403c,inset 0 0 10px #04172385}
 .battlefield .fire-btn{background:#db7765c6;border-color:#ffb5a5ba;box-shadow:0 0 0 4px #5e302f39,0 3px 7px #03111b90}
 .battlefield .interact-btn{background:#235044cf;box-shadow:0 2px 7px #0719238c}
@@ -1429,9 +1429,12 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
   overflow-x:hidden;
   overflow-y:auto;
   overscroll-behavior:contain;
-  scrollbar-width:none;
+  scrollbar-width:thin;
+  scrollbar-color:#78a6b1 #142732;
 }
-#menu .home-actions::-webkit-scrollbar{display:none}
+#menu .home-actions::-webkit-scrollbar{width:5px}
+#menu .home-actions::-webkit-scrollbar-thumb{background:#78a6b1;border-radius:3px}
+#menu .home-actions::-webkit-scrollbar-track{background:#142732}
 #menu .premium-menu-intro{display:flex;flex-direction:column;gap:clamp(4px,.8dvh,9px);min-width:0;flex:0 0 auto}
 #menu .premium-menu-eyebrow{
   display:flex;align-items:center;gap:9px;
@@ -1829,7 +1832,7 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
  font-size:clamp(29px,5.5vw,69px);
  letter-spacing:.006em;
  line-height:.925;
- text-shadow:0 2px 18px #03111acc;
+ text-shadow:0 2px 0 #020a11,0 4px 16px #03111acc;
 }
 #menu .premium-menu-title span{color:#f0c27b;letter-spacing:.005em}
 #menu .premium-menu-motto{color:#acbec5;font-weight:700;letter-spacing:.02em}
@@ -1843,9 +1846,9 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
  position:relative;
  min-height:clamp(44px,10dvh,57px);
  border-radius:4px;
- background:linear-gradient(110deg,#ffd486 0%,#f5bb61 58%,#e5a946 100%);
+ background:linear-gradient(180deg,#ffffff26 0%,#ffffff00 38%,#69430e19 100%),linear-gradient(110deg,#ffd486 0%,#f5bb61 58%,#e5a946 100%);
  border-color:#ffd797;
- box-shadow:inset 0 1px 0 #fff8d2bf,0 3px 0 #98682c;
+ box-shadow:inset 0 1px 0 #fff8d2bf,inset 0 -1px 0 #9b6a2b55,0 3px 0 #98682c,0 5px 9px #0005;
  text-align:left;
  color:#251e12;
  letter-spacing:.015em;
@@ -1865,16 +1868,16 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
  border:0;
  border-bottom:1px solid #60778291;
  border-radius:2px;
- background:linear-gradient(90deg,#1a303abd,#11263382);
- box-shadow:inset 2px 0 0 #8dc6ce37;
+ background:linear-gradient(180deg,#b4d3dd0e,transparent 48%,#030d1533),linear-gradient(90deg,#1a303abd,#11263382);
+ box-shadow:inset 2px 0 0 #8dc6ce37,inset 0 1px 0 #b2d4df19;
  padding-inline:clamp(10px,1.2vw,15px);
  transition:background .15s,border-color .15s;
 }
 #menu #panel .home-action-grid button.home-modes{
- background:linear-gradient(90deg,#2d3e46c7,#182e3c90);
+ background:linear-gradient(180deg,#b4d3dd12,transparent 48%,#030d1533),linear-gradient(90deg,#2d3e46c7,#182e3c90);
  border:0;
  border-bottom:1px solid #7fa2ad9c;
- box-shadow:inset 3px 0 0 #9cd6df;
+ box-shadow:inset 3px 0 0 #9cd6df,inset 0 1px 0 #b2d4df26;
 }
 #menu #panel .home-action-grid button:active{
  background:#284550;
@@ -2053,8 +2056,8 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 /* Dossier = legible operator record, with actions visible without scrolling. */
 #menu .dossier-head .dossier-identity-row{align-items:center;gap:8px}
 #menu .dossier-head .dossier-emblem{
- padding:5px 9px;border-radius:4px;background:#26404a8c;
- border:1px solid #68858b78;
+ padding:5px 9px;border-radius:4px;background:linear-gradient(145deg,#30434a,#182e3a);
+ border:1px solid #7f9895;border-bottom-color:#d8b16f;
 }
 #menu .dossier-workspace{
  flex:1;min-height:0;
@@ -2582,7 +2585,7 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 }
 #menu .lan-lobby .lan-presence strong{color:#afe1d4}
 #menu .lan-lobby .lan-address{
- flex:0 0 auto;margin:0;background:#132d37;border-left:3px solid #83c4cc;
+ flex:0 0 auto;margin:0;background:linear-gradient(90deg,#1c3945,#132d37);border-left:3px solid #83c4cc;
  padding:7px 10px;overflow-wrap:anywhere;
 }
 #menu .lan-lobby-controls{flex:0 0 auto;min-width:0}
@@ -2601,7 +2604,7 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 #menu .lan-lobby-actions{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:9px}
 #menu #panel .lan-lobby-actions button{margin:0;min-height:45px;font-size:clamp(11px,1.3vw,15px);border-radius:4px}
 #menu #panel .lan-lobby-actions .primary:not(:disabled){
- background:linear-gradient(#f7c875,#e7ac46);border-color:#ffe4a1;color:#2d210e;box-shadow:inset 0 1px 0 #fff7d99c;
+ background:linear-gradient(180deg,#ffffff20,transparent 40%,#69430e19),linear-gradient(#f7c875,#e7ac46);border-color:#ffe4a1;color:#2d210e;box-shadow:inset 0 1px 0 #fff7d99c,0 2px 5px #0004;
 }
 @media(max-width:700px) and (orientation:landscape){
  #menu .lan-entry-main{gap:8px}
@@ -2714,6 +2717,7 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 }
 .after-action .aa-rail{color:#a5c7cc;letter-spacing:.075em;border-bottom-color:#5c808b72}
 .after-action .aa-rail #aa-outcome{color:#f1c076;font-weight:900}
+.after-action.lost .aa-rail #aa-outcome{color:#f8bca2}
 .after-action h2{color:#f0f5f2;letter-spacing:.055em}
 .after-action.lost h2{color:#efb2a1}
 .after-action .aa-event{color:#bad1d5}
@@ -2726,10 +2730,10 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 .after-action .aa-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .after-action .aa-actions button{border-radius:4px;min-height:44px}
 .after-action .aa-actions .quick-rematch:not(.hidden){
- background:linear-gradient(#ffcf7e,#e9ab46);border-color:#ffe5aa;
- color:#291d0f;box-shadow:inset 0 1px 0 #fff7d5a0;
+ background:linear-gradient(180deg,#ffffff26,transparent 38%,#69430e19),linear-gradient(#ffcf7e,#e9ab46);border-color:#ffe5aa;
+ color:#291d0f;box-shadow:inset 0 1px 0 #fff7d5a0,0 2px 5px #0004;
 }
-.after-action .aa-actions #results-menu{background:#203943;border-color:#63808b}
+.after-action .aa-actions #results-menu{background:linear-gradient(180deg,#304b55,#203943);border-color:#63808b}
 .after-action .aa-note{color:#a4bfc6}
 @media(max-width:600px){.after-action .aa-rail span:last-child{display:inline-block}}
 @media(prefers-reduced-motion:reduce){.after-action button,.help-footer button{animation:none;transition:none}}
@@ -3272,13 +3276,13 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 #menu #panel .lan-entry-choices button{
   flex-direction:row;align-items:center;gap:clamp(5px,.9vw,9px);
   min-height:48px;padding:6px clamp(7px,1vw,11px);
-  border-radius:3px;border-color:#4c738082;box-shadow:none;
-  background:linear-gradient(90deg,#1c3743,#142e3b);
+  border-radius:3px;border-color:#4c738082;box-shadow:inset 0 1px 0 #b2d4df19;
+  background:linear-gradient(180deg,#b4d3dd0e,transparent 48%,#030d1533),linear-gradient(90deg,#1c3743,#142e3b);
 }
 #menu #panel .lan-entry-choices button.lan-entry-host.primary{
   min-height:clamp(55px,11dvh,70px);
-  background:linear-gradient(115deg,#f9cd7c,#e8a94b);
-  box-shadow:inset 0 1px 0 #fff2bf8c,0 2px 0 #785624;
+  background:linear-gradient(180deg,#ffffff26,transparent 38%,#69430e19),linear-gradient(115deg,#f9cd7c,#e8a94b);
+  box-shadow:inset 0 1px 0 #fff2bf8c,0 2px 0 #785624,0 4px 8px #0004;
 }
 #menu .lan-entry-symbol{
   display:grid;place-items:center;flex:0 0 auto;
@@ -3360,23 +3364,23 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 /* UIV3-J5: player-record visual hierarchy — no artificial currencies,
    rankings, or empty-upgrade UI. Every displayed value is existing data. */
 #menu .dossier-overview{
-  background:linear-gradient(145deg,#152e3b,#102632);
+  background:linear-gradient(180deg,#a9c7cd0d,transparent 35%),linear-gradient(145deg,#152e3b,#102632);
   border:0;border-bottom:1px solid #5d819052;border-radius:2px;
 }
 #menu .dossier-columns>section{
-  background:linear-gradient(130deg,#162f3b,#122936);
+  background:linear-gradient(180deg,#a9c7cd0d,transparent 35%),linear-gradient(130deg,#162f3b,#122936);
   border:0;border-bottom:1px solid #5d819052;border-radius:2px;
 }
 #menu .dossier-stats>div{
   border:0;border-bottom:1px solid #42606b86;
-  border-radius:1px;background:#0e26328a;padding:clamp(3px,.6dvh,7px);
+  border-radius:1px;background:linear-gradient(180deg,#a9c7cd0b,transparent 45%),#0e2632;padding:clamp(3px,.6dvh,7px);
 }
 #menu .dossier-stats>div:nth-child(2){
-  background:linear-gradient(135deg,#51432b7d,#28383b7d);
+  background:linear-gradient(180deg,#e6bf8012,transparent 50%),linear-gradient(135deg,#51432b7d,#28383b7d);
   border-bottom:2px solid #dfb46f;
 }
 #menu .dossier-stats>div:nth-child(5){
-  background:linear-gradient(135deg,#20414a9e,#1a343d90);
+  background:linear-gradient(180deg,#a8e0d912,transparent 50%),linear-gradient(135deg,#20414a9e,#1a343d90);
   border-bottom:2px solid #8ed0ce;
 }
 #menu .dossier-stats>div:nth-child(2) strong{color:#f4d08e}
@@ -3620,8 +3624,8 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
    or rewards. Every value is the actual populated after-action output. */
 .after-action .aa-panel{
   width:min(650px,100%);border:1px solid #678994;border-top:3px solid #d8b16f;
-  border-radius:4px;background:linear-gradient(145deg,#25434f,#0f2633 83%);
-  box-shadow:0 25px 65px #000b;
+  border-radius:4px;background:linear-gradient(180deg,#b2d4df12,transparent 35%),linear-gradient(145deg,#25434f,#0f2633 83%);
+  box-shadow:inset 0 1px 0 #b2d4df22,0 25px 65px #000b;
 }
 .after-action .aa-rail{font-family:system-ui,sans-serif;font-size:clamp(9px,1vw,11px);letter-spacing:.03em}
 .after-action h2{
@@ -3631,7 +3635,7 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 .after-action .aa-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .after-action .aa-stats>div{
   border:0;border-bottom:2px solid #5f88938a;border-radius:2px;
-  background:#0e2834af;min-width:0;
+  background:linear-gradient(180deg,#a9c7cd0d,transparent 45%),#0e2834;min-width:0;
 }
 .after-action .aa-stats>div:first-child{border-bottom-color:#8ed3ca}
 .after-action .aa-stats strong{font-variant-numeric:tabular-nums}
@@ -3821,10 +3825,10 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 #menu .hangar-bay-caption,
 #menu .hangar-bay-foot {z-index:2}
 #menu .hangar-bay-caption{
-  background:linear-gradient(180deg,rgba(8,25,35,.91),rgba(8,25,35,.54) 80%,transparent);
+  background:linear-gradient(180deg,rgba(8,25,35,.96),rgba(8,25,35,.68) 80%,transparent);
 }
 #menu .hangar-bay-foot {
-  background:linear-gradient(90deg,rgba(8,25,35,.93),rgba(8,25,35,.8));
+  background:linear-gradient(180deg,#a9c7cd12,transparent 35%),linear-gradient(90deg,rgba(8,25,35,.96),rgba(8,25,35,.88));
 }
 
 /* A cosmetic's equipped state, the open tab, and keyboard focus must be
@@ -4093,7 +4097,7 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 #menu .lan-lobby .lan-presence-slot{
  display:flex;align-items:center;justify-content:space-between;gap:clamp(5px,.85vw,10px);
  min-width:0;min-height:clamp(27px,5dvh,37px);padding:5px clamp(6px,.85vw,11px);
- border:1px solid #4e7985;border-radius:3px;background:#1b3e4a;
+ border:1px solid #4e7985;border-radius:3px;background:linear-gradient(180deg,#a9c7cd12,transparent 50%),#1b3e4a;
 }
 #menu .lan-lobby .lan-presence-slot span{
  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
@@ -4125,3 +4129,289 @@ html,body{font-family:Roboto,'Noto Sans',system-ui,-apple-system,Arial,sans-seri
 /* M5.1-D: one equipped insignia card, with separate visible errors only if save fails. */
 #menu #emblem-status[hidden]{display:none!important}
 #menu #emblem-status:not([hidden]){margin:3px 0 5px;color:#f7d9a4;border-left-color:#edb66d}
+
+/* B1-03 visual-only: exact M13 Warm Industrial backdrop on real existing Hangar.
+   Do not change cosmetics, the vehicle preview canvas, game state or KO pacing. */
+#menu .hangar-bay[data-hangar-study="warm"]{
+ background:#091923;
+ border-color:#72939a;
+ box-shadow:inset 0 0 0 1px #9ccece26,0 3px 12px #030d1655;
+}
+#menu .hangar-bay[data-hangar-study="warm"] .beta1-warm-hangar-plate{
+ position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 46%,#e9bd7512,transparent 62%),linear-gradient(90deg,#03101b38,transparent 24%,transparent 76%,#03101b38),#091923 url("assets/m12/hangar-warm-empty-v1.svg") center center/cover no-repeat;
+}
+#menu .hangar-bay[data-hangar-study="warm"]::before,
+#menu .hangar-bay[data-hangar-study="warm"]::after,
+#menu .hangar-bay[data-hangar-study="warm"] .hangar-architecture{opacity:0!important}
+#menu .hangar-bay[data-hangar-study="warm"] #hangar-unit-preview{
+ z-index:1;pointer-events:none;
+}
+#menu .hangar-bay[data-hangar-study="warm"] :is(.hangar-bay-caption,.hangar-bay-foot){z-index:2}
+@media(prefers-reduced-motion:reduce){
+ #menu .hangar-bay .beta1-warm-hangar-plate{animation:none!important;transition:none!important}
+}
+
+
+/* B1-R2: reconcile actual selector specificity in original B1-03-B illustrated cards.
+   Older #menu #panel .mode-grid .mode-mission won the cascade over the visual
+   background/text treatment. Use scoped selectors, not !important, to make
+   these intended local card colors effective without changing layout/actions.
+   Original B1-03-B: exact accepted M13 illustrated core Mode Select cards.
+   Presentation only: no data-action, KO target, clock, button geometry or player
+   identity changes. The artwork is bundled locally for offline Android use. */
+#menu #panel .mode-screen .mode-grid .mode-mission{
+ isolation:isolate;overflow:hidden;
+ border-top-color:#688e9259;border-bottom-color:#172e3f;
+ background:linear-gradient(105deg,#172f3c 0%,#112935 58%,#0c222c 100%);
+ box-shadow:inset 0 1px 0 #d4edf018,inset 0 -1px 0 #050e166b;
+}
+#menu .mode-screen .mode-grid .mode-mission::before{
+ content:"";display:block;position:absolute;right:0;top:0;bottom:0;
+ width:clamp(90px,37%,148px);
+ pointer-events:none;opacity:.78;
+ background-position:right center;background-size:cover;background-repeat:no-repeat;
+ -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 32%,#000 100%);
+ mask-image:linear-gradient(90deg,transparent 0%,#000 32%,#000 100%);
+}
+#menu .mode-screen .mode-grid .mode-cqc::before{background-image:url("assets/m12/mode-cqc-study-v1.svg")}
+#menu .mode-screen .mode-grid .mode-ffa::before{background-image:url("assets/m12/mode-ffa-study-v1.svg")}
+#menu .mode-screen .mode-grid .mode-tdm::before{background-image:url("assets/m12/mode-tdm-study-v1.svg")}
+#menu .mode-screen .mode-grid .mode-custom::before{
+ background-image:url("assets/m12/mode-custom-study-v1.svg");opacity:.65;
+}
+#menu .mode-screen .mode-grid .mode-copy,
+#menu .mode-screen .mode-grid .mode-icon,
+#menu .mode-screen .mode-grid .mode-arrow{
+ position:relative;z-index:1;
+}
+#menu .mode-screen .mode-grid .mode-copy{text-shadow:0 1px 3px #051722}
+#menu #panel .mode-screen .mode-grid .mode-mission .mode-copy strong{color:#f4f6f1}
+#menu #panel .mode-screen .mode-grid .mode-mission .mode-copy small{color:#bdd4d6}
+#menu .mode-screen .mode-grid .mode-serial{color:#d1b37b}
+#menu #panel .mode-screen .mode-grid .mode-mission:focus-visible{
+ outline:2px solid #f4d18f;outline-offset:1px;
+}
+@media(max-width:650px) and (orientation:landscape){
+ #menu .mode-screen .mode-grid .mode-mission::before{
+  width:clamp(72px,31%,105px);opacity:.62;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ #menu .mode-screen .mode-grid .mode-mission::before{
+  animation:none!important;transition:none!important;
+ }
+}
+
+
+/* B1-03-C: exact owner-reviewed M13 insignia artwork, without an additional
+   game state or JavaScript sync layer. Actual equipped/locked truth comes from
+   the existing SVG <use href="#sr-mark-..."> and reward eligibility. */
+#menu .emblem-grid .emblem-symbol,
+#menu .insignia-detail-mark,
+#menu #dossier-emblem-mark{
+ background-color:#102632;
+ background-position:center;
+ background-size:contain;
+ background-repeat:no-repeat;
+ border:1px solid #6f9295;
+ border-radius:2px;
+}
+#menu .emblem-grid .emblem-symbol:has(use[href="#sr-mark-field"]),
+#menu .insignia-detail-mark:has(use[href="#sr-mark-field"]),
+#menu #dossier-emblem-mark:has(use[href="#sr-mark-field"]){
+ background-image:url("assets/m12/insignia-field-study-v1.svg");
+}
+#menu .emblem-grid .emblem-symbol:has(use[href="#sr-mark-vector"]),
+#menu .insignia-detail-mark:has(use[href="#sr-mark-vector"]),
+#menu #dossier-emblem-mark:has(use[href="#sr-mark-vector"]){
+ background-image:url("assets/m12/insignia-vector-study-v1.svg");
+}
+#menu .emblem-grid .emblem-symbol:has(use[href="#sr-mark-ace"]),
+#menu .insignia-detail-mark:has(use[href="#sr-mark-ace"]),
+#menu #dossier-emblem-mark:has(use[href="#sr-mark-ace"]){
+ background-image:url("assets/m12/insignia-ace-study-v1.svg");
+}
+#menu .emblem-grid .emblem-symbol:has(use[href="#sr-mark-command"]),
+#menu .insignia-detail-mark:has(use[href="#sr-mark-command"]),
+#menu #dossier-emblem-mark:has(use[href="#sr-mark-command"]){
+ background-image:url("assets/m12/insignia-command-study-v1.svg");
+}
+#menu .emblem-grid .emblem-symbol:has(use[href^="#sr-mark-"]) .sr-mark-icon,
+#menu .insignia-detail-mark:has(use[href^="#sr-mark-"]) .sr-mark-icon,
+#menu #dossier-emblem-mark:has(use[href^="#sr-mark-"]) .sr-mark-icon{
+ visibility:hidden;
+}
+/* The existing lock and selection state still defines truth. Avoid a bright
+   illustrated badge making an unearned option appear selectable. */
+#menu .emblem-grid button.locked .emblem-symbol,
+#menu .emblem-grid button:disabled .emblem-symbol{
+ filter:grayscale(.8);
+ opacity:.72;
+}
+#menu .emblem-grid button.selected .emblem-symbol{
+ border-color:#e4ba78;
+ box-shadow:inset 0 0 0 1px #dcb67d66;
+}
+@media(prefers-reduced-motion:reduce){
+ #menu .emblem-grid .emblem-symbol,
+ #menu .insignia-detail-mark,
+ #menu #dossier-emblem-mark{
+  animation:none!important;transition:none!important;
+ }
+}
+
+/* B1-03-D source-ported Solo match arc and spectator display (no rules changes). */
+/* M13-B: the existing clock slot doubles as the Solo match arc, without
+   stealing thumb controls, the CTF objective, or the top scoreboard. */
+.game-hud .score-clock.match-arc:not(.hidden){
+ width:max-content;max-width:min(248px,60vw);min-height:24px;
+ padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ background:linear-gradient(180deg,#25434cf5,#132b37f5);border-color:#78a4a9;color:#c4eced;
+ font:850 clamp(9px,1.2vw,12px)/1.2 'Droid Sans Mono',ui-monospace,monospace;
+}
+.game-hud .score-clock.match-arc[data-match-stage="final"]{
+ background:linear-gradient(180deg,#4b3b27f5,#30251cf5);border-color:#e1b679;color:#ffe2a7;
+}
+.game-hud .score-clock.match-arc[data-match-stage="deployment"]{
+ background:linear-gradient(180deg,#24474cf5,#16313bf5);border-color:#6aaeb7;color:#bcf3ee;
+}
+@media(max-width:650px) and (orientation:landscape){
+ .game-hud .score-clock.match-arc:not(.hidden){font-size:9px;padding:3px 7px;max-width:57vw}
+}
+@media(prefers-reduced-motion:reduce){
+ .game-hud .score-clock.match-arc{transition:none;animation:none}
+}
+
+/* M13-B4. Solo Survival after-elimination spectating only. */
+.game-screen.solo-watching .battlefield>.touch-zone{display:none!important;pointer-events:none!important}
+.solo-watch-bar.hidden{display:none!important}
+.solo-watch-bar{
+ position:absolute;bottom:max(12px,calc(var(--sr-safe-bottom) + 12px));
+ left:50%;transform:translateX(-50%);z-index:8;pointer-events:none;
+ display:flex;align-items:center;gap:8px;max-width:60vw;
+ border:1px solid #698f98;background:#102833e8;border-radius:5px;
+ padding:4px 5px 4px 10px;box-shadow:0 4px 12px #020c12a8;
+ color:#c9e9e8;font:850 clamp(9px,1.2vw,12px)/1.1 ui-monospace,monospace;
+}
+.solo-watch-bar span{max-width:28vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.solo-watch-bar button{
+ pointer-events:auto;cursor:pointer;flex-shrink:0;min-height:36px;
+ padding:6px 11px;border:1px solid #c5a76c;background:#2e393d;color:#ffe1a9;
+ border-radius:4px;font:850 clamp(9px,1.15vw,12px)/1.1 'sans-serif-condensed',Arial,sans-serif;
+}
+.solo-watch-bar button:disabled{opacity:.5;cursor:default}
+.solo-watch-bar button:focus-visible{outline:2px solid #f7d78d;outline-offset:2px}
+.game-screen:has(.overlay:not(.hidden)) .solo-watch-bar,
+.game-screen.match-finished .solo-watch-bar{display:none!important}
+@media(max-width:650px) and (orientation:landscape){
+ .solo-watch-bar{max-width:60vw;padding:3px 4px 3px 7px;gap:5px}
+ .solo-watch-bar button{min-height:32px;padding:5px 7px}
+}
+@media(prefers-reduced-motion:reduce){.solo-watch-bar{transition:none;animation:none}}
+
+
+
+/* SR-B1-P01: reserve a distinct lower-center transient lane, away from top objectives. */
+.combat-event{position:absolute;z-index:3;left:50%;bottom:max(12px,calc(env(safe-area-inset-bottom,0px) + 12px));transform:translateX(-50%);max-width:42%;width:max-content;padding:5px 9px;border-left:3px solid #e5be7b;background:#081d29e8;color:#f8eacb;font:800 clamp(10px,1.8dvh,14px)/1.25 system-ui,sans-serif;text-align:center;overflow-wrap:anywhere;pointer-events:none}
+.combat-event.secondary{border-color:#738d9b;color:#aac5d0}
+.combat-event.hidden{display:none}
+.game-screen:has(#solo-watch-bar:not(.hidden)) .combat-event,.game-screen:has(#spectator-status:not(.hidden)) .combat-event{display:none}
+
+/* SR-A05: compact independent soundtrack volume control. */
+#menu #panel .mission-toggle-group .music-volume-control{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;padding:4px 0}
+#menu #panel .music-volume-control span{display:flex;justify-content:space-between;gap:8px;font-size:10px}
+#menu #panel .music-volume-control input{width:100%;min-height:28px;accent-color:#57d9e5;margin:0}
+#menu #panel .music-volume-control input:disabled{opacity:.45}
+
+/* B1-MENU-02: independent paged tile layout; legacy template untouched. */
+#menu #panel .mode-paged-screen{gap:clamp(4px,1dvh,10px)}
+#menu .mode-page-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;min-width:0}
+#menu .mode-tile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;touch-action:pan-y;user-select:none}
+#menu #panel .mode-tile-grid button.mode-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;width:100%;max-width:124px;aspect-ratio:1;min-height:44px;padding:5px;margin:auto;border:1px solid #45616c;border-radius:5px;background:#203640;color:#e6f1f2;text-align:center;font-size:clamp(10px,1.5vw,14px);line-height:1.1}
+#menu #panel .mode-tile-grid button.mode-tile[aria-pressed="true"]{border-color:#9bc7dc;background:#294958;box-shadow:inset 0 0 0 1px #9bc7dc}
+#menu .mode-tile .sr-ui-icon{width:clamp(22px,5dvh,42px);height:clamp(22px,5dvh,42px);color:var(--mode-accent,#b3c9ec)}
+#menu .mode-page-nav>button{min-width:44px;min-height:44px;padding:0;font-size:24px}
+#menu .mode-page-nav>button:disabled{opacity:.35}
+#menu .mode-page-dots{display:flex;justify-content:center;gap:4px;min-height:24px}
+#menu #panel .mode-page-dots button{width:44px;min-height:24px;padding:0;background:transparent;border:0}
+#menu .mode-page-dots button:before{content:'';display:block;width:18px;height:5px;border-radius:5px;background:#465d68;margin:auto}
+#menu .mode-page-dots button[aria-current="page"]:before{background:#a8d4e6}
+#menu .mode-selected{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 9px;border:1px solid #45616c;border-radius:5px;background:#1a303c}
+#menu .mode-selected>div{min-width:0;display:flex;flex-direction:column;gap:3px}
+#menu .mode-selected strong{font-size:clamp(12px,1.7vw,16px)}
+#menu .mode-selected small{font-size:clamp(10px,1.3vw,12px);color:#b8cdd4}
+#menu #panel .mode-deploy{min-height:44px;min-width:88px}
+#menu #panel .mode-paged-utilities{grid-template-columns:repeat(3,minmax(0,1fr))}
+#menu .mode-paged-screen:has(.bay-exercise-fold[open]) :is(.mode-page-nav,.mode-page-dots,.mode-selected,.mode-secondary-actions){display:none}
+@media(max-width:480px){#menu .mode-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:390px) and (min-width:481px){#menu #panel .mode-tile-grid button.mode-tile{max-width:82px}#menu .mode-page-dots{min-height:20px}#menu #panel .mode-page-dots button{min-height:20px}}
+
+/* SR-VISUAL-04: FIELDGRID interface finish. Paint-only; preserve existing
+   responsive geometry, safe areas, control hitboxes and semantic states. */
+#menu #panel .home-deploy.primary{
+ background-image:linear-gradient(110deg,#ffffff12,transparent 55%),linear-gradient(180deg,#37616a,#25434d);
+ border-color:#86b9bd;
+ box-shadow:inset 0 1px 0 #c3eeed36,inset 0 -2px 0 #10242e;
+ color:#f2faf8;
+}
+#menu #panel .home-deploy.primary strong{color:#f2faf8}
+#menu #panel .home-deploy.primary small{color:#c2e0e0}
+#menu #panel .home-action-grid>button{
+ background-image:linear-gradient(165deg,#ffffff08,transparent 65%);
+ box-shadow:inset 0 1px 0 #9cbfc51c;
+}
+#menu #panel .mode-tile-grid button.mode-tile{
+ background:linear-gradient(145deg,#304955,#192f3b 72%);
+ box-shadow:inset 0 1px 0 #a8cbd322;
+}
+#menu #panel .mode-tile-grid button.mode-tile[aria-pressed="true"]{
+ background:linear-gradient(145deg,#395d69,#254450 72%);
+ border-color:#a8d4df;
+ box-shadow:inset 0 0 0 1px #a8d4df,inset 0 -4px 0 #86bfc5;
+}
+#menu #panel .mode-selected{
+ background:linear-gradient(105deg,#253f4a,#172e39);
+ border-color:#64858e;
+}
+#menu #panel .mode-deploy{
+ background-image:linear-gradient(180deg,#ffffff12,transparent);
+ box-shadow:inset 0 1px 0 #e6f4ef26;
+}
+.game-hud .scorestrip>span{
+ box-shadow:inset 0 1px 0 #d4e8ed24,inset 0 -1px 0 #081c29a0;
+}
+.game-hud .scorestrip>.hud-mode-chip{
+ background:linear-gradient(180deg,#34434a,#20313b);
+}
+#after-action .aa-panel{
+ box-shadow:inset 0 1px 0 #c8e1e32b,0 4px 18px #06131c80;
+}
+#after-action .aa-stats>div{
+ background-image:linear-gradient(160deg,#9bbdc20c,transparent 70%);
+ box-shadow:inset 0 1px 0 #c8e1e31a;
+}
+#menu #panel :is(.home-deploy,.home-action-grid>button,.mode-tile,.mode-deploy):active:not(:disabled){
+ filter:brightness(.88);
+}
+
+/* SR-VISUAL-05: single-page navigation has no actionable destinations.
+   Preserve the tile grid width/position; hide only redundant controls. */
+#menu #panel .mode-page-nav>button[hidden]{display:none}
+#menu #panel .mode-page-nav:has(>button[hidden]) .mode-tile-grid{grid-column:2}
+#menu #panel .mode-page-dots[hidden]{display:none}
+/* Paint-only feedback; no entrance delays, transforms or hitbox movement. */
+@media(prefers-reduced-motion:no-preference){
+ #menu #panel :is(.home-deploy,.home-action-grid>button,.mode-deploy){
+  transition:filter 110ms ease-out;
+ }
+ #after-action:not(.hidden) .aa-panel{animation:sr-report-material-in 150ms ease-out}
+}
+@keyframes sr-report-material-in{
+ from{box-shadow:inset 0 1px 0 #c8e1e32b,0 4px 18px #06131c00}
+ to{box-shadow:inset 0 1px 0 #c8e1e32b,0 4px 18px #06131c80}
+}
+@media(prefers-reduced-motion:reduce){
+ #menu #panel :is(.home-deploy,.home-action-grid>button,.mode-deploy),
+ #after-action .aa-panel{transition:none;animation:none}
+}

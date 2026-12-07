@@ -12,7 +12,7 @@ assert.equal(fs.readFileSync('web/style.css','utf8'),
  'Web/Android result styling must be byte-identical');
 const root=path.resolve('web'),errors=[],missing=[];
 const allowed=new Set(['index.html','style.css','game.js','save-backup.js','dossier.js',
- 'scored-match.js','forward-bays.js','lan-series.js','lan-room.js','ctf-rules.js','ctf-ai.js']);
+ 'scored-match.js','forward-bays.js','lan-series.js','lan-room.js','music-runtime.js','menu-pages.js','ctf-rules.js','ctf-ai.js']);
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://127.0.0.1').pathname;
  const name=decodeURIComponent(pathname).replace(/^\/+/,'')||'index.html';

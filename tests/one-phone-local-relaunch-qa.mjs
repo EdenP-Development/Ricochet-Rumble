@@ -10,12 +10,12 @@ import {chromium} from 'playwright-core';
 assert.ok(process.env.CHROME_BIN,'Chromium required');
 const root=path.resolve('web'),notFound=[];
 const allowed=new Set(['index.html','style.css','game.js','save-backup.js','dossier.js',
- 'scored-match.js','forward-bays.js','lan-series.js','lan-room.js','ctf-rules.js','ctf-ai.js']);
+ 'scored-match.js','forward-bays.js','lan-series.js','lan-room.js','music-runtime.js','menu-pages.js','ctf-rules.js','ctf-ai.js','assets/m12/hangar-warm-empty-v1.svg','assets/m12/insignia-ace-study-v1.svg','assets/m12/insignia-command-study-v1.svg','assets/m12/insignia-field-study-v1.svg','assets/m12/insignia-vector-study-v1.svg','assets/m12/mode-cqc-study-v1.svg','assets/m12/mode-custom-study-v1.svg','assets/m12/mode-ffa-study-v1.svg','assets/m12/mode-tdm-study-v1.svg']);
 const server=http.createServer((req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname).replace(/^\/+/,'')||'index.html';
  if(name==='favicon.ico'){res.writeHead(204);res.end();return;}
  if(!allowed.has(name)){notFound.push(name);res.writeHead(404);res.end();return;}
- res.writeHead(200,{'Content-Type':name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html'});
+ res.writeHead(200,{'Content-Type':name.endsWith('.svg')?'image/svg+xml':name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html'});
  res.end(fs.readFileSync(path.join(root,name)));
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
@@ -24,7 +24,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const keys=['rr-options-v06','rr-custom-v1','rr-custom-presets-v1','rr-dossier-v1','rr-hangar-paint-v1'];
 const rows=[],errors=[];
 const raw=page=>page.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),keys);
-const checkPage=page=>page.waitForFunction(()=>!!window.SectorDossier&&!!window.SectorBackup&&!!window.RR?.appPause);
+const checkPage=page=>page.waitForFunction(()=>!!window.SectorDossier&&!!window.SectorBackup&&!!window.SectorMenuPages?.create&&!!window.RR?.appPause);
 try{
  for(const [width,height] of [[740,360],[915,412]]){
   const context=await browser.newContext({viewport:{width,height}});

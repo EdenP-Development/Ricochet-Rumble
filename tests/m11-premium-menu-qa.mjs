@@ -10,7 +10,7 @@ const root=path.resolve('web'),issues=[],requests=[];
 const graphicsSource=fs.readFileSync('hybrid-ui/src/menu.js','utf8');
 assert.ok(!graphicsSource.includes('MBT // LIVE'),'fake mini-tank telemetry hologram must stay removed');
 assert.ok(!graphicsSource.includes('function holoTexture('),'old duplicate tank drawing must not return');
-const allowed=new Set(['index.html','style.css','game.js','save-backup.js','dossier.js',
+const allowed=new Set(['index.html','style.css','game.js','save-backup.js','dossier.js','music-runtime.js','menu-pages.js',
  'scored-match.js','forward-bays.js','lan-series.js','lan-room.js',
  'ctf-rules.js','ctf-ai.js','hybrid-menu-pixi.bundle.js']);
 const server=http.createServer((req,res)=>{
@@ -290,85 +290,26 @@ try{
   assert.equal(modeHero.position,'relative','Mode vehicle must participate in header layout, not cover the heading');
   assert.equal(modeHero.backHit,'modes-back','header Back remains an actual touch hit target');
   const modeInfo=await page.evaluate(()=>{
-   const p=document.querySelector('#panel'),screen=document.querySelector('.mode-screen');
-   const r=screen.getBoundingClientRect(),q=p.getBoundingClientRect();
-   const cards=[...screen.querySelectorAll('.mode-grid button')].map(el=>{
-    const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
-    return {action:el.dataset.action,accent:getComputedStyle(el).getPropertyValue('--sr-mission-accent').trim(),
-      x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height,
-      hit:hit?.closest('button')?.dataset.action,hitTag:hit?.tagName,
-      hitClass:typeof hit?.className==='string'?hit.className:null};
-   });
-   return {cardCount:cards.length,cards,
-    backPosition:getComputedStyle(screen.querySelector('.mode-back')).position,
-    panelBounds:{x:q.x,right:q.right,top:q.top,bottom:q.bottom},
-    screenWidth:r.width,scrollable:p.scrollHeight>p.clientHeight+3};
+    const panel=document.querySelector('#panel'),screen=panel.querySelector('.mode-paged-screen');
+    const cards=[...screen.querySelectorAll('.mode-tile-grid button')].map(el=>{
+      const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return {id:el.dataset.modeId,w:r.width,h:r.height,hit:hit?.closest('button')?.dataset.modeId};
+    });
+    return {cards,overflow:panel.scrollWidth-panel.clientWidth};
   });
-  assert.equal(modeInfo.cardCount,4,'all four actual modes stay present');
-  assert.deepEqual(modeInfo.cards.map(c=>c.action),['cqc','scored_ffa','scored_tdm','custom'],
-    'existing game mode IDs and launch order remain unchanged');
-  assert.equal(new Set(modeInfo.cards.map(c=>c.accent)).size,4,
-    'core modes must have four distinct, intentional visual accents');
-  assert.ok(modeInfo.cards.every(c=>c.width>=80&&c.height>=44&&c.hit===c.action),
-    'core mode buttons retain tappable sizes and actual hit targets at '+w+'x'+h+': '+JSON.stringify(modeInfo.cards));
-  assert.equal(modeInfo.backPosition,'static','Back must not cover experimental modes during scrolling');
-  assert.ok(modeInfo.panelBounds.x>=-1&&modeInfo.panelBounds.right<=w+1,'mode selection must not clip screen width');
-  const density=await page.evaluate(()=>{
-    const panel=document.querySelector('#panel'),title=panel.querySelector('.mode-head h2'),
-      back=panel.querySelector('.mode-back'),summary=panel.querySelector('.bay-exercise-fold summary'),
-      cards=[...panel.querySelectorAll('.mode-grid .mode-mission')];
-    const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
-    return {panel:rect(panel),title:rect(title),back:rect(back),summary:rect(summary),
-      cards:cards.map(rect),scrollHeader:getComputedStyle(panel.querySelector('.mode-head')).position};
-  });
-  assert.ok(density.panel.w<=Math.min(730,w)+1,
-    'Mode Select should use a restrained 720px panel instead of filling the entire viewport');
-  assert.ok(density.title.h<=36,
-    'Mode Select heading should be smaller than the hero heading, not oversized');
-  assert.ok(density.cards.every(c=>c.h>=44&&c.h<=65),
-    'Mode cards should be compact yet remain finger-sized');
-  assert.ok(density.back.h>=43.5&&density.summary.h>=43.5,
-    'Back and experimental disclosure remain full-size touch targets');
-  assert.equal(density.scrollHeader,'static',
-    'Mode Select must never scroll under a sticky header');
-  assert.ok(await page.locator('#panel').evaluate(el=>el.scrollHeight-el.clientHeight<=3),
-    'Core Mode Select must fit without any page scrolling at '+w+'x'+h);
+  assert.deepEqual(modeInfo.cards.map(c=>c.id),['cqc','scored_ffa','scored_tdm','ctf']);
+  assert.ok(modeInfo.cards.every(c=>c.w>=44&&c.h>=44&&c.hit===c.id),'all paged tiles retain touch targets '+JSON.stringify(modeInfo));
+  assert.ok(modeInfo.overflow<=3,'no horizontal overflow');
+  await page.locator('[data-mode-id="ctf"]').click();
+  assert.equal(await page.locator('.mode-selected-title').textContent(),'CAPTURE THE FLAG');
+  assert.ok(await page.locator('.mode-deploy').isVisible(),'selection exposes explicit deploy');
+  await page.locator('[data-mode-id="cqc"]').click();
+  assert.equal(await page.locator('.mode-selected-title').textContent(),'CLOSE QUARTERS');
   await page.locator('.bay-exercise-fold summary').click();
-  assert.equal(await page.locator('.bay-return-label').isVisible(),true,
-    'Experimental view explicitly offers Back to Core Modes');
-  assert.equal(await page.locator('.bay-exercise-launch .sr-ui-icon').count(),2,
-    'Forward Bays and CTF use two real original vector diagrams');
-  const exerciseActions=await page.locator('.bay-exercise-launch').evaluateAll(els=>
-    els.map(el=>({action:el.dataset.action,hasTitle:!!el.querySelector('strong'),
-      hasRule:!!el.querySelector('small')})));
-  assert.deepEqual(exerciseActions,[{action:'forwardbay',hasTitle:true,hasRule:true},
-    {action:'ctf',hasTitle:true,hasRule:true}],
-    'experimental actions retain their original game modes and truthful labels');
-  const expMode=await page.evaluate(()=>{
-    const panel=document.querySelector('#panel'),p=panel.getBoundingClientRect(),
-      h=document.querySelector('.mode-head').getBoundingClientRect(),
-      b=document.querySelector('.bay-exercise-fold button[data-action="ctf"]').getBoundingClientRect(),
-      back=panel.querySelector('.mode-back').getBoundingClientRect();
-    return {headerVisible:h.top>=p.top-3&&h.bottom<=p.bottom+1,
-      exerciseVisible:b.top>=p.top-1&&b.bottom<=p.bottom+1,
-      backVisible:back.bottom<=p.bottom+1,
-      coreHidden:getComputedStyle(panel.querySelector('.mode-grid')).display==='none',
-      scroll:panel.scrollHeight-panel.clientHeight};
-  });
-  assert.ok(expMode.headerVisible&&expMode.exerciseVisible&&expMode.backVisible&&
-    expMode.coreHidden&&expMode.scroll<=3,
-    'Field Exercises must replace core modes in-place with no scrolling '+w+'x'+h);
-  await page.screenshot({path:dir+'/mode-density-expanded-'+w+'x'+h+'.png',animations:'disabled'});
+  assert.ok(await page.locator('[data-action="forwardbay"]').isVisible(),'Forward Bays utility remains available');
   await page.locator('.bay-exercise-fold summary').click();
-  assert.equal(await page.locator('.bay-fold-label').isVisible(),true,
-    'Closing experimental restores the standard mode entry');
-  assert.ok(await page.locator('.mode-grid').isVisible(),
-    'closing experimental mode sheet restores all four core choices');
-  await page.screenshot({path:dir+'/mode-density-return-'+w+'x'+h+'.png',animations:'disabled'});
-
   await page.screenshot({path:dir+'/mode-quality-'+w+'x'+h+'.png',animations:'disabled'});
-  // UIV3-J6: Custom Match retains original options and a pinned start action.
-  await page.locator('.mode-grid button[data-action="custom"]').click();
+  await page.locator('#panel button[data-action="custom"]').click();
   assert.equal(await page.locator('.custom-screen').isVisible(),true,
     'Custom opens the existing real rule editor');
   assert.equal(await page.locator('.custom-grid select').count(),4,
@@ -690,7 +631,9 @@ try{
   assert.ok(helpLayout.head.bottom<=helpLayout.body.top+2&&
     helpLayout.body.bottom<=helpLayout.footer.top+2&&helpLayout.footer.bottom<=h+1,
     'Help scrolling content must not cover navigation or practice action');
-  await page.locator('.help-more summary').click();
+  await page.locator('.help-more summary').filter({hasText:'MORE CONTROLS & TACTICS'}).click();
+  await page.locator('.help-more[aria-label="Third-party licenses"] summary').click();
+  assert.equal(await page.locator('.help-more[aria-label="Third-party licenses"]').getAttribute('open'),'');
   await page.locator('.privacy-more summary').click();
   await page.locator('.help-scroll').evaluate(el=>{el.scrollTop=el.scrollHeight;});
   const practiceHit=await page.locator('.help-footer .help-practice').evaluate(el=>{

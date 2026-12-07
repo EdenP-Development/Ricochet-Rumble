@@ -9,7 +9,12 @@ assert.ok(gradle.includes("applicationId '"+identity+"'"),'do not rename install
 assert.ok(gradle.includes('def defaultPreviewVersionCode = 50'),'old source baseline remains unchanged');
 assert.ok(gradle.includes("def defaultPreviewVersionName = '0.9.54-lan-timeout-test'"));
 assert.ok(gradle.includes('Private TEST signer required for preview version overrides'));
-assert.ok(gradle.includes('versionCode previewVersionCode')&&gradle.includes('versionName previewVersionName'));
+assert.ok(gradle.includes("versionCode (betaStaging == 'true' ? betaCode.toInteger() : previewVersionCode)"));
+assert.ok(gradle.includes("versionName (betaStaging == 'true' ? betaName : previewVersionName)"));
+assert.ok(gradle.includes("applicationIdSuffix '.beta'"));
+assert.ok(gradle.includes('Beta staging cannot mix existing preview identities'));
+assert.ok(gradle.includes('Beta staging refuses existing signing credentials'));
+assert.match(gradle,/create\('betaStaging'\)\s*\{\s*applicationIdSuffix '\.beta'\s*debuggable false\s*minifyEnabled false\s*signingConfig null/);
 assert.ok(gradle.includes('requestedNumber <= defaultPreviewVersionCode'));
 assert.ok(gradle.includes("applicationIdSuffix '.preview'"));
 assert.ok(gradle.includes('Preview versions require isolated .preview app identity'));

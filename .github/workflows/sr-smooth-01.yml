@@ -1,0 +1,40 @@
+name: SR smooth movement QA
+on:
+  push:
+    branches: [polish/sr-smooth-01, integration/sr-beta1-polish-audio]
+permissions:
+  contents: read
+jobs:
+  smooth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check web/game.js
+      - run: node tests/sr-smooth-01.mjs
+      - name: Established gameplay and persistence regression
+        run: |
+          node tests/smoke.mjs
+          node tests/scored-match-kernel.mjs
+          node tests/save-backup.mjs
+          node tests/dossier.mjs
+          node tests/lan-room-state-d3-a0.mjs
+          node tests/test-signer-contract.mjs
+      - name: Real Chromium regression
+        run: |
+          npm install --no-save --ignore-scripts --no-audit playwright-core@1.56.1
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node tests/beta1-match-arc-browser-qa.mjs
+          node tests/ui-layout-geometry-v0948.mjs
+          node tests/sr-floor-comparison.mjs
+          node tests/sr-unit-art-browser.mjs
+          node tests/sr-combat-art-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sr-smooth-browser-layout
+          path: qa-layout/
+          if-no-files-found: warn
+          retention-days: 14

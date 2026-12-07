@@ -27,7 +27,7 @@ const extra=`window.__practiceQA={
 const injected=original.replace(end,extra);
 const server=http.createServer((req,res)=>{
   const file=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname).slice(1)||'index.html';
-  if(!['index.html','style.css','game.js','save-backup.js','dossier.js','scored-match.js','forward-bays.js','lan-series.js','lan-room.js','ctf-rules.js','ctf-ai.js'].includes(file)){
+  if(!['index.html','style.css','game.js','save-backup.js','dossier.js','scored-match.js','forward-bays.js','lan-series.js','lan-room.js','music-runtime.js','menu-pages.js','ctf-rules.js','ctf-ai.js'].includes(file)){
    res.writeHead(404);res.end();return;
   }
   res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html'});
@@ -61,7 +61,7 @@ try {
   assert.equal(practice.label,'PRACTICE FIELD');
   assert.equal(practice.savedSettings,before.savedSettings,'practice cannot change saved quick-play rules');
   assert.equal(practice.dossier,before.dossier,'practice cannot mutate Dossier on entry');
-  assert.equal(practice.cameraPilot,.94,'protected v0.9.78 pilot camera');
+  assert.equal(practice.cameraPilot,.87,'protected current Beta 1 pilot camera');
   assert.ok(await page.locator('#menu').evaluate(e=>e.classList.contains('hidden')));
   const canvas=await page.locator('#arena').boundingBox();
   assert.ok(canvas&&Math.abs(canvas.width-width)<2&&Math.abs(canvas.height-height)<2,'live practice still uses fullscreen canvas');
@@ -98,7 +98,7 @@ try {
   assert.equal(quick.mode,'solo');
   assert.ok(quick.botCount>0,'normal Quick Play still has opponents');
   assert.deepEqual(JSON.parse(quick.savedSettings),JSON.parse(before.savedSettings),'Quick Play selection retained');
-  assert.equal(quick.cameraPilot,.94);
+  assert.equal(quick.cameraPilot,.87);
   cases.push({viewport:width+'x'+height,practiceBots:practice.botCount,normalBots:quick.botCount,helpAndModes:true,prefsUnchanged:true});
   await page.close();
  }

@@ -9,7 +9,7 @@ import {chromium} from 'playwright-core';
 assert.ok(process.env.CHROME_BIN,'CHROME_BIN required; do not silently skip landscape layout QA');
 const dir=path.resolve('web');
 const allow=new Set(['index.html','style.css','game.js','scored-match.js','dossier.js',
- 'save-backup.js','forward-bays.js','ctf-rules.js','ctf-ai.js','daily-sector.js']);
+ 'save-backup.js','forward-bays.js','lan-series.js','lan-room.js','music-runtime.js','menu-pages.js','ctf-rules.js','ctf-ai.js','daily-sector.js']);
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
  if(!allow.has(name)){res.writeHead(404);res.end();return;}

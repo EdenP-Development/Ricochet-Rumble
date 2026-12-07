@@ -1,0 +1,40 @@
+name: Tactical runtime transfer verification
+on:
+  push:
+    branches: [feature/beta1-tactical-soundtrack]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconstruct exact runtime archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find qa/tactical-runtime-transfer -name 'part-*.bin' | wc -l)" -eq 29
+          cat qa/tactical-runtime-transfer/part-*.bin > "$RUNNER_TEMP/runtime.zip"
+          test "$(wc -c < "$RUNNER_TEMP/runtime.zip")" -eq 17123503
+          echo "4f4555448eb982d71da2da509214bc1992c0f46308b66387ed8a7db8f614fdab  $RUNNER_TEMP/runtime.zip" | sha256sum -c -
+          unzip -t "$RUNNER_TEMP/runtime.zip"
+          python - "$RUNNER_TEMP/runtime.zip" <<'PY'
+          import sys, zipfile
+          from pathlib import PurePosixPath
+          expected = {s + '.ogg' for s in ['fieldgrid','sector-online','rearm-reload','ricochet-protocol','zero-clearance','tactical-surge','aftermath']}
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              entries = z.infolist()
+              assert len(entries) == 9
+              assert len({e.filename for e in entries}) == len(entries)
+              for e in entries:
+                  p = PurePosixPath(e.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in e.filename
+                  assert not e.is_dir()
+              audio = [e for e in entries if e.filename.endswith('.ogg')]
+              assert {PurePosixPath(e.filename).name for e in audio} == expected
+              assert sum(e.file_size for e in audio) == 17120632
+              assert {PurePosixPath(e.filename).name for e in entries if e not in audio} == {'QA-TRACKS.json','README.txt'}
+              for e in audio:
+                  assert z.read(e).startswith(b'OggS')
+              print('Exact pre-transfer archive digest, CRC, seven runtime files, and no masters verified.')
+          PY

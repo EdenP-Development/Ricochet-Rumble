@@ -24,7 +24,8 @@ try{
   const vp=width+'x'+height;
   async function clickAction(action){
    const el=page.locator('#menu button[data-action="'+action+'"]').first();
-   if(await el.count())await el.evaluate(e=>e.click());
+   if(await el.count()!==1)throw new Error('Missing menu action: '+action);
+   await el.evaluate(e=>e.click());
    await page.waitForTimeout(65);
   }
   async function scene(stage,opts={}){
@@ -153,10 +154,21 @@ try{
   if(await details.count()){await details.locator('summary').evaluate(el=>el.click());await scene('settings-expanded');}
   await clickAction('settings-back');
   await clickAction('help');await scene('help');
-  const helpMore=page.locator('.help-more');
-  if(await helpMore.count()){await helpMore.locator('summary').evaluate(el=>el.click());await scene('help-advanced');}
+  const helpMore=page.locator('.help-more').filter({has:page.getByText('MORE CONTROLS & TACTICS',{exact:true})});
+  if(await helpMore.count()){await helpMore.locator('summary').evaluate(el=>el.click());await scene('help-advanced');await helpMore.locator('summary').evaluate(el=>el.click());}
+  const licenses=page.locator('.help-more').filter({has:page.getByText('THIRD-PARTY LICENSES',{exact:true})});
+  if(await licenses.count()){await licenses.locator('summary').evaluate(el=>el.click());await scene('help-licenses');await licenses.locator('summary').evaluate(el=>el.click());}
   await clickAction('help-back');
-  await clickAction('modes');await scene('modes');await clickAction('custom');await scene('custom');
+  await clickAction('modes');
+  const paint=await page.locator('#menu .mode-tile[aria-pressed="true"]').evaluate(el=>({background:getComputedStyle(el).backgroundImage,shadow:getComputedStyle(el).boxShadow}));
+  if(!paint.background.includes('linear-gradient')||paint.shadow==='none')throw new Error('FIELDGRID selected mode material not applied: '+JSON.stringify(paint));
+  const pager=await page.locator('#menu .mode-paged-screen').evaluate(el=>({dotsHidden:getComputedStyle(el.querySelector('.mode-page-dots')).display==='none',arrows:[...el.querySelectorAll('[data-page-step]')].every(b=>getComputedStyle(b).display==='none'),tiles:el.querySelectorAll('.mode-tile').length}));
+  if(!pager.dotsHidden||!pager.arrows||pager.tiles!==4)throw new Error('Single-page mode navigation: '+JSON.stringify(pager));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const motion=await page.locator('#menu .mode-deploy').evaluate(el=>getComputedStyle(el).transitionDuration);
+  if(motion.split(',').some(v=>parseFloat(v)>0))throw new Error('Reduced motion deploy transition: '+motion);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await scene('modes');await clickAction('custom');await scene('custom');
   const preset=page.locator('details.custom-preset-fold');
   if(await preset.count()){await preset.locator('summary').evaluate(el=>el.click());await scene('custom-presets');}
   await clickAction('custom-back');await scene('modes-return');await clickAction('modes-back');
@@ -174,7 +186,11 @@ try{
   await page.locator('#menu-button').evaluate(el=>el.click());await scene('pause');await clickAction('resume');
   await page.locator('#interact-btn').evaluate(el=>el.click());await scene('pilot-hud',{gameplay:true});
   await page.locator('#menu-button').evaluate(el=>el.click());await clickAction('close');
-  await clickAction('modes');await clickAction('scored_ffa');await page.waitForTimeout(180);await scene('scored-aim-hud',{gameplay:true});
+  await clickAction('modes');
+  await page.locator('#menu button[data-mode-id="scored_ffa"]').click();
+  await page.locator('#menu .mode-deploy').click();
+  await page.waitForFunction(()=>document.querySelector('#menu').classList.contains('hidden'));
+  await page.waitForTimeout(180);await scene('scored-aim-hud',{gameplay:true});
   await page.locator('#menu-button').evaluate(el=>el.click());await scene('scored-pause');
   await clickAction('resume');
   // Actual after-action HTML/CSS; deterministic presentation fixture only.

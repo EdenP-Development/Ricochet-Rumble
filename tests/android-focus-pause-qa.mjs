@@ -31,7 +31,7 @@ const hooks=[
 ].join('\n');
 const injected=source.replace(suffix,hooks);
 const allowed=new Set(['index.html','style.css','game.js','save-backup.js','dossier.js',
- 'scored-match.js','forward-bays.js','lan-series.js','lan-room.js','ctf-rules.js','ctf-ai.js']);
+ 'scored-match.js','forward-bays.js','lan-series.js','lan-room.js','music-runtime.js','menu-pages.js','ctf-rules.js','ctf-ai.js']);
 const missing=[],jsErrors=[];
 const server=http.createServer((req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname).replace(/^\/+/,'')||'index.html';
@@ -58,7 +58,7 @@ try{
   assert.equal(running.mode,'solo');
   assert.equal(running.paused,false);
   assert.equal(running.actors,1);
-  assert.equal(running.cameraPilot,.94);
+  assert.equal(running.cameraPilot,.87);
   await page.evaluate(()=>window.__focusQA.armControls());
   // Equivalent to Android focus loss and Android.onPause dispatching appPause.
   await page.evaluate(()=>window.RR.appPause());

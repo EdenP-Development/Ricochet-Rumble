@@ -1,0 +1,20 @@
+name: SR seven-track music policy
+on:
+  push:
+    branches: [feature/beta1-tactical-soundtrack]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node tests/music-seven-track-policy.mjs
+          node tests/music-assets.mjs
+          node tools/build-music-bundle.mjs --check
+          node tools/verify-music-assets.mjs
