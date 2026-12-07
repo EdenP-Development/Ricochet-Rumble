@@ -16,3 +16,6 @@ Exact head f6b6766: unsigned staging 47879810315 PASS; six PR workflows PASS, tw
 
 ## AUDIT-09
 Exact head 84de4e0 unsigned staging 47880942346 PASS; fast regression 47880961463 PASS, hybrid menu/Android/native LAN/recovery PASS, spectator reruns in progress at inspection. Canonical 47880961888 passed Android focus/pause on both viewport sizes, failed local relaunch because test server omitted menu-pages/music-runtime (undefined create). Fixed 1a912f9 with required dependency readiness and explicit assets; also proactively aligned remaining canvas resize, reward navigation and M9 layout local module allowlists. Retain all existing save equality and runtime error assertions. Test-only changes, rerun required; no merge/sign/publication. Physical LAN and key custody/private signing gate unchanged.
+
+## AUDIT-10
+Exact head f1b2c32: unsigned staging 47881963426 PASS; seven PR workflows PASS, one FAIL, one skipped. Canonical 47881973690 now passes local relaunch (five backup records, two viewports) and Canvas resize (zero unnecessary writes); reward navigation failed only at no-missing-assets assertion because four current insignia SVGs were absent from test allowlist. Corrected 1aeeb5e; proactive HUD server dependency alignment 722f300. Runtime unchanged. Reverify before merge; private signing, recovery custody and physical gates remain open.
