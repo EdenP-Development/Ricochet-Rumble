@@ -10,3 +10,6 @@ Exact head a604b54 unsigned staging 47875714903 PASS; isolated hybrid Android 47
 
 ## AUDIT-07
 Exact head 46c272a: unsigned staging 47878417420 PASS; PR 5 PASS, 3 FAIL, 1 skipped. Both live LAN spectator and queued promotion now pass (47878436395, 47878436959). Remaining failures: first-plan-contract-audit outdated script list (a9637e5), practice historical .94 pilot camera versus current .87, plus missing new local script allowlist (82822a0), Help browser selector ambiguous after third-party license disclosure (f73064d, tests both disclosures explicitly). All corrections test-only; final regression pending. No main merge/signing/publication. Restricted signing environment and independent key custody still required.
+
+## AUDIT-08
+Exact head f6b6766: unsigned staging 47879810315 PASS; six PR workflows PASS, two FAIL, one skipped. Hybrid menu browser 47879823715 PASS. Fast PR failed at owner-preview-release-guard legacy literal versionCode/versionName; corrected c9830ab with existing preview guards retained and explicit beta isolation assertions. Canonical regression failed android-focus-pause-qa historical pilot zoom .94; corrected d889ed8 to current .87 and added music-runtime/menu-pages to local test server allowlist. No runtime change; rerun exact-head checks before promotion. Signing and physical LAN gates unchanged.
