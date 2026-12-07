@@ -10,7 +10,7 @@ const root=path.resolve('web'),issues=[],requests=[];
 const graphicsSource=fs.readFileSync('hybrid-ui/src/menu.js','utf8');
 assert.ok(!graphicsSource.includes('MBT // LIVE'),'fake mini-tank telemetry hologram must stay removed');
 assert.ok(!graphicsSource.includes('function holoTexture('),'old duplicate tank drawing must not return');
-const allowed=new Set(['index.html','style.css','game.js','save-backup.js','dossier.js',
+const allowed=new Set(['index.html','style.css','game.js','save-backup.js','dossier.js','music-runtime.js','menu-pages.js',
  'scored-match.js','forward-bays.js','lan-series.js','lan-room.js',
  'ctf-rules.js','ctf-ai.js','hybrid-menu-pixi.bundle.js']);
 const server=http.createServer((req,res)=>{
