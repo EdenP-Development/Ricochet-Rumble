@@ -631,7 +631,9 @@ try{
   assert.ok(helpLayout.head.bottom<=helpLayout.body.top+2&&
     helpLayout.body.bottom<=helpLayout.footer.top+2&&helpLayout.footer.bottom<=h+1,
     'Help scrolling content must not cover navigation or practice action');
-  await page.locator('.help-more summary').click();
+  await page.locator('.help-more summary').filter({hasText:'MORE CONTROLS & TACTICS'}).click();
+  await page.locator('.help-more[aria-label="Third-party licenses"] summary').click();
+  assert.equal(await page.locator('.help-more[aria-label="Third-party licenses"]').getAttribute('open'),'');
   await page.locator('.privacy-more summary').click();
   await page.locator('.help-scroll').evaluate(el=>{el.scrollTop=el.scrollHeight;});
   const practiceHit=await page.locator('.help-footer .help-practice').evaluate(el=>{
