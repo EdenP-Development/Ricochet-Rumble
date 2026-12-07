@@ -12,7 +12,7 @@ const root=path.resolve('web');
 const source=fs.readFileSync(path.join(root,'game.js'),'utf8');
 assert.doesNotMatch(source,/for\(const dx of \[12,tile-16\]\)/,'floor rivets should not allocate arrays each frame');
 const assets=new Set(['index.html','style.css','game.js','save-backup.js','dossier.js',
- 'scored-match.js','forward-bays.js','lan-series.js','lan-room.js','ctf-rules.js','ctf-ai.js']);
+ 'scored-match.js','forward-bays.js','lan-series.js','lan-room.js','music-runtime.js','menu-pages.js','ctf-rules.js','ctf-ai.js']);
 const errors=[],missing=[];
 const server=http.createServer((req,res)=>{
  const key=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname).replace(/^\/+/, '')||'index.html';
