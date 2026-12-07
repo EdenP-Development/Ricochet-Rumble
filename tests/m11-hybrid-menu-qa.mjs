@@ -16,10 +16,10 @@ for(const f of ['index.html','style.css','game.js'])
  assert.equal(fs.readFileSync('web/'+f,'utf8'),
  fs.readFileSync('android/app/src/main/assets/'+f,'utf8'),'Web/Android asset parity: '+f);
 
-const allowed=new Set(['index.html','style.css','game.js','save-backup.js','dossier.js',
+const allowed=new Set(['index.html','style.css','game.js','save-backup.js','dossier.js','music-runtime.js','menu-pages.js',
  'scored-match.js','forward-bays.js','lan-series.js','lan-room.js',
  'ctf-rules.js','ctf-ai.js','hybrid-menu-pixi.bundle.js',
- 'assets/m12/hangar-warm-empty-v1.svg']);
+ 'assets/m12/hangar-warm-empty-v1.svg','assets/m12/insignia-ace-study-v1.svg','assets/m12/insignia-command-study-v1.svg','assets/m12/insignia-field-study-v1.svg','assets/m12/insignia-vector-study-v1.svg','assets/m12/mode-cqc-study-v1.svg','assets/m12/mode-custom-study-v1.svg','assets/m12/mode-ffa-study-v1.svg','assets/m12/mode-tdm-study-v1.svg','THIRD_PARTY_NOTICES.txt']);
 const missing=[],external=[],errors=[];
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://127.0.0.1').pathname;
