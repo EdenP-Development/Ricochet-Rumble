@@ -16,7 +16,7 @@ for(const file of mirrored){
 const html=read('web/index.html'),game=read('web/game.js'),manifest=read('android/app/src/main/AndroidManifest.xml'),
  gradle=read('android/app/build.gradle'),main=read('android/app/src/main/java/com/playereden/ricochetrumble/MainActivity.java');
 const scripts=[...html.matchAll(/<script\s+src="([^"]+)"/g)].map(x=>x[1]);
-assert.deepEqual(scripts,['save-backup.js','dossier.js','scored-match.js','forward-bays.js','lan-series.js','lan-room.js','game.js'],
+assert.deepEqual(scripts,['save-backup.js','dossier.js','scored-match.js','forward-bays.js','lan-series.js','lan-room.js','music-runtime.js','menu-pages.js','game.js'],
  'scripts and dependency order');
 pass('Correct offline gameplay script bundle',scripts.join(', '));
 for(const id of ['solo','cqc','scored_ffa','scored_tdm','custom','nearby','dossier','settings']){
