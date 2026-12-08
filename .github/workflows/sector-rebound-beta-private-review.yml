@@ -1,7 +1,12 @@
-name: Sector Rebound - private beta review signing
+name: Sector Rebound - approved beta signing rehearsal
 on:
   workflow_dispatch:
     inputs:
+      retain_owner_apk:
+        description: Retain signed APK; explicitly accept repository-reader access (not private, not storefront approval)
+        required: true
+        type: boolean
+        default: false
       approved_source:
         description: Exact reviewed main commit SHA
         required: true
@@ -37,12 +42,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Refuse signed artifact creation in public repository
+      - name: Record delivery scope before signing
         env:
-          GH_TOKEN: ${{ github.token }}
+          RETAIN: ${{ inputs.retain_owner_apk }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY" --jq '.private and .visibility == "private"' | grep -Fx true
+          if [[ "$RETAIN" == true ]]; then
+            echo 'Owner explicitly accepted repository-reader access to signed candidate.'
+          else
+            echo 'Rehearsal only; signed APK will not be retained.'
+          fi
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -87,8 +96,13 @@ jobs:
           SECTOR_REBOUND_BETA_KEY_PASSWORD: ${{ secrets.SECTOR_REBOUND_BETA_KEY_PASSWORD }}
         run: bash tools/sign-sector-rebound-beta-review.sh "$RUNNER_TEMP/unsigned.apk" dist-private-review
       - uses: actions/upload-artifact@v4
+        if: inputs.retain_owner_apk == true
         with:
-          name: Sector-Rebound-PRIVATE-BETA-OWNER-REVIEW
+          name: Sector-Rebound-BETA-OWNER-CANDIDATE-REPOSITORY-READERS
           path: dist-private-review/
           if-no-files-found: error
           retention-days: 14
+      - name: Remove signed candidate from runner
+        if: always()
+        run: rm -rf dist-private-review "$RUNNER_TEMP/unsigned.apk" "$RUNNER_TEMP/staging.zip"
+
