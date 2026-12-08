@@ -45,4 +45,4 @@ PY
 mkdir -p "$output"
 cp "$private/signed.apk" "$output/Sector-Rebound-Beta-INTERNAL-REVIEW.apk"
 cp "$private/signed-badging" "$output/badging.txt"
-printf 'SOURCE_SHA=%s\nUNSIGNED_SHA256=%s\nCERTIFICATE_SHA256=%s\nAPK_SHA256=%s\nVERSION_CODE=%s\nVERSION_NAME=%s\nPREVIOUS_VERSION_CODE=%s\nCHANNEL=private-beta-review\nPUBLICATION=NOT_AUTHORIZED\n' "$GITHUB_SHA" "$SR_EXPECTED_UNSIGNED_SHA" "$expected_cert" "$(sha256sum "$output/Sector-Rebound-Beta-INTERNAL-REVIEW.apk" | cut -d ' ' -f1)" "$SR_VERSION_CODE" "$SR_VERSION_NAME" "$SR_PREVIOUS_VERSION_CODE" > "$output/verification.txt"
+printf 'SOURCE_SHA=%s\nUNSIGNED_SHA256=%s\nCERTIFICATE_SHA256=%s\nAPK_SHA256=%s\nVERSION_CODE=%s\nVERSION_NAME=%s\nPREVIOUS_VERSION_CODE=%s\nCHANNEL=beta-review-not-private-by-default\nPUBLICATION=NOT_AUTHORIZED\n' "$GITHUB_SHA" "$SR_EXPECTED_UNSIGNED_SHA" "$expected_cert" "$(sha256sum "$output/Sector-Rebound-Beta-INTERNAL-REVIEW.apk" | cut -d ' ' -f1)" "$SR_VERSION_CODE" "$SR_VERSION_NAME" "$SR_PREVIOUS_VERSION_CODE" > "$output/verification.txt"
