@@ -2,7 +2,7 @@
 # Main-only, explicit owner approval; signs an independently identified staged APK.
 set -euo pipefail
 umask 077
-[[ "${GITHUB_REPOSITORY:-}" == EdenP-Development/Ricochet-Rumble && "${GITHUB_REF:-}" == refs/heads/main && "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || { echo 'Trusted main manual dispatch required'; exit 1; }
+[[ "${GITHUB_REPOSITORY:-}" == EdenP-Development/Ricochet-Rumble && "${GITHUB_REF:-}" == refs/heads/main && ( "${GITHUB_EVENT_NAME:-}" == workflow_dispatch || ( "${GITHUB_EVENT_NAME:-}" == push && "${SR_APPROVAL_RECEIPT_VERIFIED:-}" == true ) ) ]] || { echo 'Trusted main authorized trigger required'; exit 1; }
 [[ "${SR_OWNER_APPROVED:-}" == true && "${SR_RECOVERY_CONFIRMED:-}" == true ]] || { echo 'Owner acceptance and recovery attestation required'; exit 1; }
 # Explicit canonical version contract; no implicit default or downgrade acceptance.
 [[ "${SR_VERSION_CODE:-}" =~ ^[1-9][0-9]{0,9}$ && "${SR_PREVIOUS_VERSION_CODE:-}" =~ ^(0|[1-9][0-9]{0,9})$ ]] || { echo 'Invalid version contract'; exit 1; }
@@ -45,4 +45,4 @@ PY
 mkdir -p "$output"
 cp "$private/signed.apk" "$output/Sector-Rebound-Beta-INTERNAL-REVIEW.apk"
 cp "$private/signed-badging" "$output/badging.txt"
-printf 'SOURCE_SHA=%s\nUNSIGNED_SHA256=%s\nCERTIFICATE_SHA256=%s\nAPK_SHA256=%s\nVERSION_CODE=%s\nVERSION_NAME=%s\nPREVIOUS_VERSION_CODE=%s\nCHANNEL=beta-review-not-private-by-default\nPUBLICATION=NOT_AUTHORIZED\n' "$GITHUB_SHA" "$SR_EXPECTED_UNSIGNED_SHA" "$expected_cert" "$(sha256sum "$output/Sector-Rebound-Beta-INTERNAL-REVIEW.apk" | cut -d ' ' -f1)" "$SR_VERSION_CODE" "$SR_VERSION_NAME" "$SR_PREVIOUS_VERSION_CODE" > "$output/verification.txt"
+printf 'SOURCE_SHA=%s\nUNSIGNED_SHA256=%s\nCERTIFICATE_SHA256=%s\nAPK_SHA256=%s\nVERSION_CODE=%s\nVERSION_NAME=%s\nPREVIOUS_VERSION_CODE=%s\nCHANNEL=beta-review-not-private-by-default\nPUBLICATION=NOT_AUTHORIZED\n' "${SR_APPROVED_SOURCE:-$GITHUB_SHA}" "$SR_EXPECTED_UNSIGNED_SHA" "$expected_cert" "$(sha256sum "$output/Sector-Rebound-Beta-INTERNAL-REVIEW.apk" | cut -d ' ' -f1)" "$SR_VERSION_CODE" "$SR_VERSION_NAME" "$SR_PREVIOUS_VERSION_CODE" > "$output/verification.txt"
