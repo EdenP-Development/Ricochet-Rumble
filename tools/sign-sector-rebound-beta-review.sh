@@ -3,7 +3,11 @@
 set -euo pipefail
 umask 077
 [[ "${GITHUB_REPOSITORY:-}" == EdenP-Development/Ricochet-Rumble && "${GITHUB_REF:-}" == refs/heads/main && ( "${GITHUB_EVENT_NAME:-}" == workflow_dispatch || ( "${GITHUB_EVENT_NAME:-}" == push && "${SR_APPROVAL_RECEIPT_VERIFIED:-}" == true ) ) ]] || { echo 'Trusted main authorized trigger required'; exit 1; }
-[[ "${SR_OWNER_APPROVED:-}" == true && "${SR_RECOVERY_CONFIRMED:-}" == true ]] || { echo 'Owner acceptance and recovery attestation required'; exit 1; }
+if [[ "${SR_INTERNAL_REHEARSAL:-}" == true ]]; then
+  [[ "${GITHUB_EVENT_NAME:-}" == push && "${SR_APPROVAL_RECEIPT_VERIFIED:-}" == true && "${SR_RECOVERY_CONFIRMED:-}" == false ]] || { echo "Invalid internal rehearsal"; exit 1; }
+else
+  [[ "${SR_OWNER_APPROVED:-}" == true && "${SR_RECOVERY_CONFIRMED:-}" == true ]] || { echo 'Owner acceptance and recovery attestation required'; exit 1; }
+fi
 # Explicit canonical version contract; no implicit default or downgrade acceptance.
 [[ "${SR_VERSION_CODE:-}" =~ ^[1-9][0-9]{0,9}$ && "${SR_PREVIOUS_VERSION_CODE:-}" =~ ^(0|[1-9][0-9]{0,9})$ ]] || { echo 'Invalid version contract'; exit 1; }
 (( SR_VERSION_CODE <= 2100000000 && SR_VERSION_CODE == SR_PREVIOUS_VERSION_CODE + 1 )) || { echo 'Version must increment approved baseline'; exit 1; }
@@ -42,6 +46,10 @@ def members(path):
         return {n:hashlib.sha256(z.read(n)).hexdigest() for n in names if not n.startswith("META-INF/")}
 if members(sys.argv[1])!=members(sys.argv[2]): raise ValueError("non-signature payload changed")
 PY
+if [[ "${SR_INTERNAL_REHEARSAL:-}" == true ]]; then
+  echo "SR_INTERNAL_REHEARSAL_PASS signed APK verified; no binary retained; recovery unconfirmed"
+  exit 0
+fi
 mkdir -p "$output"
 cp "$private/signed.apk" "$output/Sector-Rebound-Beta-INTERNAL-REVIEW.apk"
 cp "$private/signed-badging" "$output/badging.txt"

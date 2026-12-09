@@ -1,7 +1,7 @@
 name: SR-HUB-16C disposable SDK signing safety
 on:
   push:
-    branches: [build/sr-hub-16c-signing-version-contract-2026-11-27, release/sr-signing-alignment, release/sr-automated-signing]
+    branches: [build/sr-hub-16c-signing-version-contract-2026-11-27, release/sr-signing-alignment, release/sr-automated-signing, release/sr-internal-signing-rehearsal]
 permissions:
   contents: read
 jobs:

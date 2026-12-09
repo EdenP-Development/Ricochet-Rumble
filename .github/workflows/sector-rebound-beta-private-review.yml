@@ -64,8 +64,13 @@ jobs:
               print("Pending owner attestations; no signing.")
               with open(os.environ["GITHUB_OUTPUT"],"a") as o: o.write("authorized=false\n")
               raise SystemExit(0)
-          if event=="push": assert data.get("status")=="approved"
-          assert data.get("owner_approved") is True and data.get("recovery_confirmed") is True
+          rehearsal = event=="push" and data.get("status")=="internal_rehearsal"
+          if rehearsal:
+              assert data.get("retain_owner_apk") is False
+              assert data.get("recovery_confirmed") is False
+          else:
+              if event=="push": assert data.get("status")=="approved"
+              assert data.get("owner_approved") is True and data.get("recovery_confirmed") is True
           assert type(data.get("retain_owner_apk")) is bool
           for key,pattern in {"approved_source":r"[0-9a-f]{40}","unsigned_sha256":r"[0-9a-f]{64}","staging_run":r"[0-9]+","staging_artifact":r"[0-9]+"}.items():
               assert isinstance(data.get(key),str) and re.fullmatch(pattern,data[key])
@@ -73,6 +78,8 @@ jobs:
               for key in ("approved_source","unsigned_sha256","staging_run","staging_artifact","retain_owner_apk"):
                   value=data[key]
                   o.write(f"{key}={str(value).lower() if isinstance(value,bool) else value}\n")
+              o.write(f"rehearsal={str(rehearsal).lower()}\n")
+              o.write(f"recovery_confirmed={str(data.get('recovery_confirmed') is True).lower()}\n")
               o.write("authorized=true\n")
           PY
       - uses: actions/setup-java@v4
@@ -93,7 +100,7 @@ jobs:
           [[ "$APPROVED" =~ ^[0-9a-f]{40}$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ && "$RUN_ID" =~ ^[0-9]+$ && "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
           git fetch --no-tags origin "$APPROVED"
           git merge-base --is-ancestor "$APPROVED" "$GITHUB_SHA"
-          git diff --exit-code "$APPROVED" "$GITHUB_SHA" -- . ":(exclude).github/workflows/**" ":(exclude)tools/sign-sector-rebound-beta-review.sh" ":(exclude)tests/sr-hub-06-signing-fixture.py" ":(exclude)release/beta1-signing-authorization.json" ":(exclude)docs/SR_BETA1_SIGNING_AUTOMATION.md"
+          git diff --exit-code "$APPROVED" "$GITHUB_SHA" -- . ":(exclude).github/workflows/**" ":(exclude)tools/sign-sector-rebound-beta-review.sh" ":(exclude)tests/sr-hub-06-signing-fixture.py" ":(exclude)release/beta1-signing-authorization.json" ":(exclude)docs/SR_BETA1_SIGNING_AUTOMATION.md" ":(exclude)docs/signing/SECTOR_REBOUND_BETA_PREFLIGHT_TRIGGER.md" ":(exclude)docs/SR_BETA1_INTERNAL_REHEARSAL.md"
           repo="repos/$GITHUB_REPOSITORY"
           gh api "$repo/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
           jq -e --arg sha "$APPROVED" '.head_sha == $sha and .head_branch == "main" and .conclusion == "success" and .path == ".github/workflows/sr-hub-05-beta-staging.yml"' "$RUNNER_TEMP/run.json"
@@ -113,7 +120,8 @@ jobs:
           SR_OWNER_APPROVED: 'true'
           SR_APPROVAL_RECEIPT_VERIFIED: 'true'
           SR_APPROVED_SOURCE: ${{ steps.authorization.outputs.approved_source }}
-          SR_RECOVERY_CONFIRMED: 'true'
+          SR_RECOVERY_CONFIRMED: ${{ steps.authorization.outputs.recovery_confirmed }}
+          SR_INTERNAL_REHEARSAL: ${{ steps.authorization.outputs.rehearsal }}
           SR_EXPECTED_UNSIGNED_SHA: ${{ steps.authorization.outputs.unsigned_sha256 }}
           SR_PREVIOUS_VERSION_CODE: '0'
           SR_VERSION_CODE: '1'
@@ -124,7 +132,7 @@ jobs:
           SECTOR_REBOUND_BETA_KEY_PASSWORD: ${{ secrets.SECTOR_REBOUND_BETA_KEY_PASSWORD }}
         run: bash tools/sign-sector-rebound-beta-review.sh "$RUNNER_TEMP/unsigned.apk" dist-private-review
       - uses: actions/upload-artifact@v4
-        if: steps.authorization.outputs.authorized == 'true' && steps.authorization.outputs.retain_owner_apk == 'true'
+        if: steps.authorization.outputs.authorized == 'true' && steps.authorization.outputs.rehearsal == 'false' && steps.authorization.outputs.retain_owner_apk == 'true'
         with:
           name: Sector-Rebound-BETA-OWNER-CANDIDATE-REPOSITORY-READERS
           path: dist-private-review/
