@@ -36,7 +36,9 @@ with tempfile.TemporaryDirectory() as td:
         out=d/name
         result=run("bash",str(source),str(input_apk),str(out),env=e,ok=ok)
         if expected and expected not in result: raise ValueError("Wrong rejection reason: "+name+" "+result)
-        if ok:
+        if ok and e.get("SR_INTERNAL_REHEARSAL")=="true":
+            if out.exists() or "SR_INTERNAL_REHEARSAL_PASS" not in result: raise ValueError("Rehearsal retained output or missing receipt")
+        elif ok:
             if not (out/"Sector-Rebound-Beta-INTERNAL-REVIEW.apk").is_file(): raise ValueError("Missing fixture output")
         elif out.exists(): raise ValueError("Rejected input produced output")
         print("PASS",name)
@@ -60,4 +62,6 @@ with tempfile.TemporaryDirectory() as td:
     check("version-gap-denied",changes={"SR_PREVIOUS_VERSION_CODE":"0","SR_VERSION_CODE":"2","SR_VERSION_NAME":"0.9.80-beta.2"},expected="Version must increment")
     check("version-name-denied",changes={"SR_VERSION_NAME":"0.9.80-beta.2"},expected="Version name mismatch")
     check("noncanonical-denied",changes={"SR_VERSION_CODE":"01"},expected="Invalid version contract")
-    print("SR_HUB_16C_FIXTURE_PASS 18")
+    check("internal-rehearsal",changes={"GITHUB_EVENT_NAME":"push","SR_APPROVAL_RECEIPT_VERIFIED":"true","SR_INTERNAL_REHEARSAL":"true","SR_RECOVERY_CONFIRMED":"false"},ok=True)
+    check("manual-rehearsal-denied",changes={"SR_INTERNAL_REHEARSAL":"true","SR_RECOVERY_CONFIRMED":"false"},expected="Invalid internal rehearsal")
+    print("SR_HUB_16C_FIXTURE_PASS 20")
