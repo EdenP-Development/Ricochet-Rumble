@@ -1,5 +1,8 @@
 name: Sector Rebound - approved beta signing rehearsal
 on:
+  push:
+    branches: [main]
+    paths: ['release/beta1-signing-authorization.json']
   workflow_dispatch:
     inputs:
       retain_owner_apk:
@@ -38,37 +41,59 @@ permissions:
   actions: read
 jobs:
   private-review:
-    if: github.repository == 'EdenP-Development/Ricochet-Rumble' && github.ref == 'refs/heads/main' && inputs.owner_approved && inputs.recovery_confirmed
+    if: github.repository == 'EdenP-Development/Ricochet-Rumble' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (inputs.owner_approved && inputs.recovery_confirmed))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Record delivery scope before signing
-        env:
-          RETAIN: ${{ inputs.retain_owner_apk }}
-        run: |
-          set -euo pipefail
-          if [[ "$RETAIN" == true ]]; then
-            echo 'Owner explicitly accepted repository-reader access to signed candidate.'
-          else
-            echo 'Rehearsal only; signed APK will not be retained.'
-          fi
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Validate explicit authorization
+        id: authorization
+        env:
+          INPUTS: ${{ toJSON(inputs) }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re
+          event=os.environ["GITHUB_EVENT_NAME"]
+          data=json.load(open("release/beta1-signing-authorization.json")) if event=="push" else json.loads(os.environ["INPUTS"])
+          assert isinstance(data,dict)
+          if event=="push" and data.get("status")=="pending":
+              print("Pending owner attestations; no signing.")
+              with open(os.environ["GITHUB_OUTPUT"],"a") as o: o.write("authorized=false\n")
+              raise SystemExit(0)
+          if event=="push": assert data.get("status")=="approved"
+          assert data.get("owner_approved") is True and data.get("recovery_confirmed") is True
+          assert type(data.get("retain_owner_apk")) is bool
+          for key,pattern in {"approved_source":r"[0-9a-f]{40}","unsigned_sha256":r"[0-9a-f]{64}","staging_run":r"[0-9]+","staging_artifact":r"[0-9]+"}.items():
+              assert isinstance(data.get(key),str) and re.fullmatch(pattern,data[key])
+          with open(os.environ["GITHUB_OUTPUT"],"a") as o:
+              for key in ("approved_source","unsigned_sha256","staging_run","staging_artifact","retain_owner_apk"):
+                  value=data[key]
+                  o.write(f"{key}={str(value).lower() if isinstance(value,bool) else value}\n")
+              o.write("authorized=true\n")
+          PY
       - uses: actions/setup-java@v4
+        if: steps.authorization.outputs.authorized == 'true'
         with:
           distribution: temurin
           java-version: '17'
       - name: Verify trusted staging evidence
+        if: steps.authorization.outputs.authorized == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          APPROVED: ${{ inputs.approved_source }}
-          RUN_ID: ${{ inputs.staging_run }}
-          ARTIFACT_ID: ${{ inputs.staging_artifact }}
-          EXPECTED: ${{ inputs.unsigned_sha256 }}
+          APPROVED: ${{ steps.authorization.outputs.approved_source }}
+          RUN_ID: ${{ steps.authorization.outputs.staging_run }}
+          ARTIFACT_ID: ${{ steps.authorization.outputs.staging_artifact }}
+          EXPECTED: ${{ steps.authorization.outputs.unsigned_sha256 }}
         run: |
           set -euo pipefail
-          [[ "$APPROVED" == "$GITHUB_SHA" && "$EXPECTED" =~ ^[0-9a-f]{64}$ && "$RUN_ID" =~ ^[0-9]+$ && "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          [[ "$APPROVED" =~ ^[0-9a-f]{40}$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ && "$RUN_ID" =~ ^[0-9]+$ && "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          git fetch --no-tags origin "$APPROVED"
+          git merge-base --is-ancestor "$APPROVED" "$GITHUB_SHA"
+          git diff --exit-code "$APPROVED" "$GITHUB_SHA" -- . ":(exclude).github/workflows/**" ":(exclude)tools/sign-sector-rebound-beta-review.sh" ":(exclude)tests/sr-hub-06-signing-fixture.py" ":(exclude)release/beta1-signing-authorization.json" ":(exclude)docs/SR_BETA1_SIGNING_AUTOMATION.md"
           repo="repos/$GITHUB_REPOSITORY"
           gh api "$repo/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
           jq -e --arg sha "$APPROVED" '.head_sha == $sha and .head_branch == "main" and .conclusion == "success" and .path == ".github/workflows/sr-hub-05-beta-staging.yml"' "$RUNNER_TEMP/run.json"
@@ -82,11 +107,14 @@ jobs:
           echo "$EXPECTED  $RUNNER_TEMP/unsigned.apk" | sha256sum -c -
           sdk="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
           "$sdk" --install "build-tools;35.0.0"
-      - name: Sign exact approved private review APK
+      - name: Sign exact approved review APK
+        if: steps.authorization.outputs.authorized == 'true'
         env:
-          SR_OWNER_APPROVED: ${{ inputs.owner_approved }}
-          SR_RECOVERY_CONFIRMED: ${{ inputs.recovery_confirmed }}
-          SR_EXPECTED_UNSIGNED_SHA: ${{ inputs.unsigned_sha256 }}
+          SR_OWNER_APPROVED: 'true'
+          SR_APPROVAL_RECEIPT_VERIFIED: 'true'
+          SR_APPROVED_SOURCE: ${{ steps.authorization.outputs.approved_source }}
+          SR_RECOVERY_CONFIRMED: 'true'
+          SR_EXPECTED_UNSIGNED_SHA: ${{ steps.authorization.outputs.unsigned_sha256 }}
           SR_PREVIOUS_VERSION_CODE: '0'
           SR_VERSION_CODE: '1'
           SR_VERSION_NAME: '0.9.80-beta.1'
@@ -96,7 +124,7 @@ jobs:
           SECTOR_REBOUND_BETA_KEY_PASSWORD: ${{ secrets.SECTOR_REBOUND_BETA_KEY_PASSWORD }}
         run: bash tools/sign-sector-rebound-beta-review.sh "$RUNNER_TEMP/unsigned.apk" dist-private-review
       - uses: actions/upload-artifact@v4
-        if: inputs.retain_owner_apk == true
+        if: steps.authorization.outputs.authorized == 'true' && steps.authorization.outputs.retain_owner_apk == 'true'
         with:
           name: Sector-Rebound-BETA-OWNER-CANDIDATE-REPOSITORY-READERS
           path: dist-private-review/

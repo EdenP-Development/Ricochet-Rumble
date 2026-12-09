@@ -1,0 +1,10 @@
+{
+  "status": "pending",
+  "owner_approved": false,
+  "recovery_confirmed": false,
+  "retain_owner_apk": false,
+  "approved_source": "a3bf97b0eb9d2630d726e912a0ed10b8b539923a",
+  "unsigned_sha256": "a1a6395a72b788439f5e0c23163db09a1640f0012810125e74722e0c52332940",
+  "staging_run": "47970396143",
+  "staging_artifact": "16128065935"
+}

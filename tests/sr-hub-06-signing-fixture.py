@@ -43,6 +43,7 @@ with tempfile.TemporaryDirectory() as td:
         return out
     good=check("valid-fixture",ok=True)
     check("branch-denied",changes={"GITHUB_REF":"refs/heads/test"},expected="Trusted main")
+    check("approved-push",changes={"GITHUB_EVENT_NAME":"push","SR_APPROVAL_RECEIPT_VERIFIED":"true"},ok=True)
     check("push-denied",changes={"GITHUB_EVENT_NAME":"push"},expected="Trusted main")
     check("approval-denied",changes={"SR_OWNER_APPROVED":"false"},expected="attestation required")
     check("recovery-denied",changes={"SR_RECOVERY_CONFIRMED":"false"},expected="attestation required")
@@ -59,4 +60,4 @@ with tempfile.TemporaryDirectory() as td:
     check("version-gap-denied",changes={"SR_PREVIOUS_VERSION_CODE":"0","SR_VERSION_CODE":"2","SR_VERSION_NAME":"0.9.80-beta.2"},expected="Version must increment")
     check("version-name-denied",changes={"SR_VERSION_NAME":"0.9.80-beta.2"},expected="Version name mismatch")
     check("noncanonical-denied",changes={"SR_VERSION_CODE":"01"},expected="Invalid version contract")
-    print("SR_HUB_16C_FIXTURE_PASS 17")
+    print("SR_HUB_16C_FIXTURE_PASS 18")
