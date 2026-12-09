@@ -9,3 +9,6 @@ This contains NO private credentials or user data.
 The workflow must verify the exact pinned certificate and sign/verify its throwaway probe with the real private key.
 If any secret is missing or mismatched, stop rather than generating replacement key material.
 Do not publish an APK or promote M13-F based on this preflight alone.
+
+## RELEASE-13 — current signer readiness
+ESIP hub 8a5d2b006b4860b21a3a198fe6cf1287f58d1805 unchanged. Reuse existing trusted-main non-distributing preflight to confirm current configured original signer operation. No new credentials, manual dispatch, APK retention, custody attestation or publication. Independent owner custody and exclusive scope remain unverified. Frozen staged game source unchanged; future signing source comparison must account for this documentation-only trigger explicitly.
