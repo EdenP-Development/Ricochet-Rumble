@@ -38,6 +38,8 @@ with tempfile.TemporaryDirectory() as td:
         if expected and expected not in result: raise ValueError("Wrong rejection reason: "+name+" "+result)
         if ok and e.get("SR_INTERNAL_REHEARSAL")=="true":
             if out.exists() or "SR_INTERNAL_REHEARSAL_PASS" not in result: raise ValueError("Rehearsal retained output or missing receipt")
+        elif ok and e.get("SR_INTERNAL_RETENTION")=="true":
+            if sorted(x.name for x in out.iterdir())!=["Sector-Rebound-Beta-INTERNAL-REVIEW.cms"]: raise ValueError("Unexpected retained plaintext or missing encrypted candidate")
         elif ok:
             if not (out/"Sector-Rebound-Beta-INTERNAL-REVIEW.apk").is_file(): raise ValueError("Missing fixture output")
         elif out.exists(): raise ValueError("Rejected input produced output")
@@ -64,4 +66,24 @@ with tempfile.TemporaryDirectory() as td:
     check("noncanonical-denied",changes={"SR_VERSION_CODE":"01"},expected="Invalid version contract")
     check("internal-rehearsal",changes={"GITHUB_EVENT_NAME":"push","SR_APPROVAL_RECEIPT_VERIFIED":"true","SR_INTERNAL_REHEARSAL":"true","SR_RECOVERY_CONFIRMED":"false"},ok=True)
     check("manual-rehearsal-denied",changes={"SR_INTERNAL_REHEARSAL":"true","SR_RECOVERY_CONFIRMED":"false"},expected="Invalid internal rehearsal")
-    print("SR_HUB_16C_FIXTURE_PASS 20")
+    transport_key=d/"transport-key.pem"; transport_cert=d/"transport.pem"; transport_der=d/"transport.der"
+    run("openssl","req","-x509","-newkey","rsa:2048","-nodes","-keyout",str(transport_key),"-out",str(transport_cert),"-subj","/CN=Disposable Transport Fixture","-days","1")
+    run("openssl","x509","-in",str(transport_cert),"-outform","DER","-out",str(transport_der))
+    transport_env=dict(GITHUB_EVENT_NAME="push",SR_APPROVAL_RECEIPT_VERIFIED="true",SR_INTERNAL_RETENTION="true",SR_RECOVERY_CONFIRMED="false",SR_TRANSPORT_CERT_BASE64=base64.b64encode(transport_der.read_bytes()).decode(),SR_TRANSPORT_CERT_SHA256=sha(transport_der))
+    encrypted=check("encrypted-retention",changes=transport_env,ok=True)
+    recovered=d/"recovered.zip"
+    run("openssl","cms","-decrypt","-binary","-inform","DER","-in",str(encrypted/"Sector-Rebound-Beta-INTERNAL-REVIEW.cms"),"-recip",str(transport_cert),"-inkey",str(transport_key),"-out",str(recovered))
+    with zipfile.ZipFile(recovered) as archive:
+        assert archive.testzip() is None
+        assert sorted(archive.namelist())==["Sector-Rebound-Beta-INTERNAL-REVIEW.apk","badging.txt","verification.txt"]
+        receipt=archive.read("verification.txt").decode()
+        assert "RECOVERY=UNCONFIRMED" in receipt and "PUBLICATION=NOT_AUTHORIZED" in receipt
+        apkbytes=archive.read("Sector-Rebound-Beta-INTERNAL-REVIEW.apk")
+        assert "APK_SHA256="+hashlib.sha256(apkbytes).hexdigest() in receipt
+        recovered_apk=d/"recovered.apk"; recovered_apk.write_bytes(apkbytes)
+    run(str(bt/"apksigner"),"verify",str(recovered_apk))
+    check("encrypted-manual-denied",changes={**transport_env,"GITHUB_EVENT_NAME":"workflow_dispatch"},expected="Invalid encrypted internal retention")
+    check("encrypted-no-approval-denied",changes={**transport_env,"SR_OWNER_APPROVED":"false"},expected="Invalid encrypted internal retention")
+    check("encrypted-wrong-cert-denied",changes={**transport_env,"SR_TRANSPORT_CERT_SHA256":"0"*64},expected="Transport certificate mismatch")
+    check("encrypted-missing-cert-denied",changes={**transport_env,"SR_TRANSPORT_CERT_BASE64":""},expected="Invalid encrypted internal retention")
+    print("SR_HUB_16C_FIXTURE_PASS 25")
