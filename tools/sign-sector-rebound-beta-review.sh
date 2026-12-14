@@ -27,7 +27,8 @@ trap 'rm -rf "$private"' EXIT
 if [[ "${SR_INTERNAL_RETENTION:-}" == true ]]; then
   [[ "${SR_INTERNAL_REHEARSAL:-}" != true ]] || { echo "Conflicting retention modes"; exit 1; }
   printf '%s' "$SR_TRANSPORT_CERT_BASE64" | base64 --decode > "$private/transport.der"
-  openssl x509 -inform DER -in "$private/transport.der" -out "$private/transport.pem" -checkend 0 >/dev/null
+  openssl x509 -inform DER -in "$private/transport.der" -out "$private/transport.pem"
+  openssl x509 -in "$private/transport.pem" -noout -checkend 0 >/dev/null
   [[ "$(openssl x509 -inform DER -in "$private/transport.der" -outform DER | sha256sum | cut -d ' ' -f1)" == "${SR_TRANSPORT_CERT_SHA256:-}" ]] || { echo "Transport certificate mismatch"; exit 1; }
 fi
 "$sdk/aapt" dump badging "$apk" > "$private/badging"
