@@ -65,7 +65,12 @@ jobs:
               with open(os.environ["GITHUB_OUTPUT"],"a") as o: o.write("authorized=false\n")
               raise SystemExit(0)
           rehearsal = event=="push" and data.get("status")=="internal_rehearsal"
-          if rehearsal:
+          encrypted_retention = event=="push" and data.get("status")=="encrypted_internal_retention"
+          if encrypted_retention:
+              assert data.get("owner_approved") is True and data.get("recovery_confirmed") is False and data.get("retain_owner_apk") is True
+              assert re.fullmatch(r"[A-Za-z0-9+/]{100,8192}={0,2}",data.get("transport_cert_base64",""))
+              assert re.fullmatch(r"[0-9a-f]{64}",data.get("transport_cert_sha256",""))
+          elif rehearsal:
               assert data.get("retain_owner_apk") is False
               assert data.get("recovery_confirmed") is False
           else:
@@ -79,6 +84,10 @@ jobs:
                   value=data[key]
                   o.write(f"{key}={str(value).lower() if isinstance(value,bool) else value}\n")
               o.write(f"rehearsal={str(rehearsal).lower()}\n")
+              o.write(f"encrypted_retention={str(encrypted_retention).lower()}\n")
+              if encrypted_retention:
+                  o.write(f"transport_cert_base64={data['transport_cert_base64']}\n")
+                  o.write(f"transport_cert_sha256={data['transport_cert_sha256']}\n")
               o.write(f"recovery_confirmed={str(data.get('recovery_confirmed') is True).lower()}\n")
               o.write("authorized=true\n")
           PY
@@ -122,6 +131,9 @@ jobs:
           SR_APPROVED_SOURCE: ${{ steps.authorization.outputs.approved_source }}
           SR_RECOVERY_CONFIRMED: ${{ steps.authorization.outputs.recovery_confirmed }}
           SR_INTERNAL_REHEARSAL: ${{ steps.authorization.outputs.rehearsal }}
+          SR_INTERNAL_RETENTION: ${{ steps.authorization.outputs.encrypted_retention }}
+          SR_TRANSPORT_CERT_BASE64: ${{ steps.authorization.outputs.transport_cert_base64 }}
+          SR_TRANSPORT_CERT_SHA256: ${{ steps.authorization.outputs.transport_cert_sha256 }}
           SR_EXPECTED_UNSIGNED_SHA: ${{ steps.authorization.outputs.unsigned_sha256 }}
           SR_PREVIOUS_VERSION_CODE: '0'
           SR_VERSION_CODE: '1'
@@ -132,10 +144,17 @@ jobs:
           SECTOR_REBOUND_BETA_KEY_PASSWORD: ${{ secrets.SECTOR_REBOUND_BETA_KEY_PASSWORD }}
         run: bash tools/sign-sector-rebound-beta-review.sh "$RUNNER_TEMP/unsigned.apk" dist-private-review
       - uses: actions/upload-artifact@v4
-        if: steps.authorization.outputs.authorized == 'true' && steps.authorization.outputs.rehearsal == 'false' && steps.authorization.outputs.retain_owner_apk == 'true'
+        if: steps.authorization.outputs.authorized == 'true' && steps.authorization.outputs.rehearsal == 'false' && steps.authorization.outputs.encrypted_retention == 'false' && steps.authorization.outputs.retain_owner_apk == 'true'
         with:
           name: Sector-Rebound-BETA-OWNER-CANDIDATE-REPOSITORY-READERS
           path: dist-private-review/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: steps.authorization.outputs.authorized == 'true' && steps.authorization.outputs.encrypted_retention == 'true'
+        with:
+          name: Sector-Rebound-BETA-ENCRYPTED-INTERNAL-CANDIDATE
+          path: dist-private-review/Sector-Rebound-Beta-INTERNAL-REVIEW.cms
           if-no-files-found: error
           retention-days: 14
       - name: Remove signed candidate from runner
